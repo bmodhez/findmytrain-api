@@ -1,0 +1,167 @@
+"""Lightweight in-memory revision tracker & SSE event coordinator for backend-to-UI sync."""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import os
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+_IST = timezone(timedelta(hours=5, minutes=30))
+_DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+_WATCHED_DATA_FILES = (
+    "express_schedules.json",
+    "express_index.json",
+    "station_codes.json",
+    "popular_trains.json",
+)
+
+
+class SyncBroker:
+    """Tracks monotonic per-domain backend revisions and wakes SSE listeners immediately."""
+
+    def __init__(self) -> None:
+        self.seq: int = 1
+        self.schedules_version: str = os.getenv("DATA_VERSION", "1.0.0").strip() or "1.0.0"
+        self.alerts_rev: int = 1
+        self.platforms_rev: int = 1
+        self.stations_rev: int = 1
+        self.celltower_rev: int = 1
+        self.changed_domains: List[str] = ["schedules"]
+        self.changed_trains: List[str] = []
+        self.active_date: str = datetime.now(_IST).strftime("%Y-%m-%d")
+        self.updated_at: str = datetime.now(_IST).isoformat()
+        self._base_disk_fingerprint: str = self._compute_disk_fingerprint()
+        self._waiters: set[asyncio.Event] = set()
+
+    @staticmethod
+    def _compute_disk_fingerprint() -> str:
+        parts: List[str] = []
+        for fname in _WATCHED_DATA_FILES:
+            p = _DATA_DIR / fname
+            try:
+                st = p.stat()
+                parts.append(f"{fname}:{st.st_mtime_ns}:{st.st_size}")
+            except OSError:
+                continue
+        return hashlib.sha1("|".join(parts).encode("utf-8")).hexdigest()[:12]
+
+    def check_disk_changes(self) -> bool:
+        """Detect live on-disk dataset edits without full file reads."""
+        current = self._compute_disk_fingerprint()
+        if current != self._base_disk_fingerprint:
+            self._base_disk_fingerprint = current
+            suffix = current[:6]
+            base = self.schedules_version.split("+")[0]
+            self.bump("schedules", schedule_version=f"{base}+{suffix}")
+            return True
+        return False
+
+    def check_daily_rollover(self, now_ist: Optional[datetime] = None) -> bool:
+        """Advance server state cleanly once IST midnight passes."""
+        today_ist = (now_ist or datetime.now(_IST)).strftime("%Y-%m-%d")
+        if today_ist == self.active_date:
+            return False
+        self.active_date = today_ist
+        self.bump("alerts")
+        return True
+
+    def bump(
+        self,
+        domain: str,
+        *,
+        train_no: Optional[str] = None,
+        schedule_version: Optional[str] = None,
+    ) -> int:
+        """Increment monotonic revision and notify all active SSE waiters."""
+        self.seq += 1
+        self.updated_at = datetime.now(_IST).isoformat()
+
+        if domain == "schedules":
+            if schedule_version and schedule_version.strip():
+                self.schedules_version = schedule_version.strip()
+            else:
+                base = self.schedules_version.split("+")[0]
+                self.schedules_version = f"{base}+r{self.seq}"
+        elif domain == "alerts":
+            self.alerts_rev += 1
+        elif domain == "platforms":
+            self.platforms_rev += 1
+        elif domain == "stations":
+            self.stations_rev += 1
+        elif domain == "celltower":
+            self.celltower_rev += 1
+
+        if domain not in self.changed_domains:
+            self.changed_domains = [domain, *self.changed_domains][:5]
+        if train_no:
+            clean = train_no.strip().upper()
+            if clean and clean not in self.changed_trains:
+                self.changed_trains = [clean, *self.changed_trains][:20]
+
+        for waiter in list(self._waiters):
+            waiter.set()
+        return self.seq
+
+    def etag(self) -> str:
+        return (
+            f'"{self.seq}:{self.schedules_version}:{self.alerts_rev}:'
+            f'{self.platforms_rev}:{self.stations_rev}"'
+        )
+
+    def snapshot(self, client_version: Optional[str] = None) -> Dict[str, Any]:
+        latest = self.schedules_version
+        needs_update = (
+            client_version is not None
+            and client_version.strip() != ""
+            and client_version.strip() != latest
+        )
+        return {
+            "seq": self.seq,
+            "update": needs_update,
+            "latest_version": latest,
+            "schedules_version": latest,
+            "alerts_rev": self.alerts_rev,
+            "platforms_rev": self.platforms_rev,
+            "stations_rev": self.stations_rev,
+            "celltower_rev": self.celltower_rev,
+            "changed_domains": list(self.changed_domains),
+            "changed_trains": list(self.changed_trains),
+            "active_date": self.active_date,
+            "updated_at": self.updated_at,
+            "etag": self.etag(),
+        }
+
+    async def wait_for_update(self, last_seq: int, timeout: float = 15.0) -> bool:
+        """Await until `seq > last_seq` or `timeout` seconds elapse."""
+        self.check_disk_changes()
+        if self.seq > last_seq:
+            return True
+        ev = asyncio.Event()
+        self._waiters.add(ev)
+        try:
+            await asyncio.wait_for(ev.wait(), timeout=max(0.05, timeout))
+            return self.seq > last_seq
+        except asyncio.TimeoutError:
+            self.check_disk_changes()
+            return self.seq > last_seq
+        finally:
+            self._waiters.discard(ev)
+
+    def reset(self, version: Optional[str] = None) -> None:
+        self.seq = 1
+        self.schedules_version = (version or os.getenv("DATA_VERSION", "1.0.0")).strip() or "1.0.0"
+        self.alerts_rev = 1
+        self.platforms_rev = 1
+        self.stations_rev = 1
+        self.celltower_rev = 1
+        self.changed_domains = ["schedules"]
+        self.changed_trains = []
+        self.active_date = datetime.now(_IST).strftime("%Y-%m-%d")
+        self.updated_at = datetime.now(_IST).isoformat()
+        self._base_disk_fingerprint = self._compute_disk_fingerprint()
+
+
+sync_broker = SyncBroker()

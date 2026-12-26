@@ -1,0 +1,617 @@
+"""Sub-5ms railway station autocomplete and local Station-Indicator endpoints."""
+
+from __future__ import annotations
+
+import asyncio
+import re
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, List, Optional, Tuple
+
+from cachetools import TTLCache
+from fastapi import APIRouter, Query, Response
+
+from scrapers.sources import fetch_live_raced
+from services import platform_store
+from services.crowd_train_bridge import build_crowd_live_train_status
+from services.live_cache import STATIC_CACHE_HEADERS, live_cache
+from services.store import CODE_ALIASES, store
+from services.sync_broker import sync_broker
+
+router = APIRouter(prefix="/api/stations", tags=["Stations"])
+
+_IST = timezone(timedelta(hours=5, minutes=30))
+_BOARD_CACHE: TTLCache[Tuple[str, Tuple[str, ...], bool], Dict[str, Any]] = TTLCache(
+    maxsize=256,
+    ttl=12,
+)
+_BOARD_INFLIGHT: Dict[Tuple[str, Tuple[str, ...], bool], asyncio.Future[Dict[str, Any]]] = {}
+
+_LOCAL_NAME_TO_CODES: Dict[str, List[str]] = {
+    "virar": ["VR"],
+    "dahanu road": ["DRD"],
+    "vangaon": ["VGN"],
+    "boisar": ["BOR"],
+    "umroli": ["UOI"],
+    "palghar": ["PLG"],
+    "kelva road": ["KLV"],
+    "saphale": ["SAH"],
+    "vaitarna": ["VTN"],
+    "nalla sopara": ["NSP"],
+    "nalasopara": ["NSP"],
+    "vasai road": ["BSR"],
+    "naigaon": ["NIG"],
+    "bhayandar": ["BYR"],
+    "mira road": ["MIRA"],
+    "dahisar": ["DIC"],
+    "borivali": ["BVI"],
+    "kandivali": ["KILE"],
+    "malad": ["MDD"],
+    "goregaon": ["GMN"],
+    "ram mandir": ["RMAR"],
+    "jogeshwari": ["JOS"],
+    "andheri": ["ADH"],
+    "vile parle": ["VLP"],
+    "santacruz": ["STC"],
+    "khar road": ["KHAR"],
+    "bandra": ["BA"],
+    "mahim": ["MM"],
+    "matunga road": ["MRU"],
+    "dadar": ["DDR", "DR"],
+    "dadar western": ["DDR"],
+    "dadar central": ["DR"],
+    "prabhadevi": ["PBHD"],
+    "lower parel": ["PL"],
+    "mahalakshmi": ["MX"],
+    "mumbai central": ["MMCT", "BCL", "BCT"],
+    "grant road": ["GTR"],
+    "charni road": ["CYR"],
+    "marine lines": ["MEL"],
+    "churchgate": ["CCG"],
+    "mumbai csmt": ["CSMT", "CSTM"],
+    "csmt": ["CSMT", "CSTM"],
+    "byculla": ["BY"],
+    "kurla": ["CLA"],
+    "ghatkopar": ["GC"],
+    "thane": ["TNA"],
+    "dombivli": ["DI"],
+    "kalyan": ["KYN"],
+    "vadala road": ["VDLR"],
+    "vashi": ["VSH"],
+    "nerul": ["NEU"],
+    "belapur cbd": ["BEPR"],
+    "panvel": ["PNVL"],
+}
+
+
+def _norm_station_text(name: str) -> str:
+    low = re.sub(r"\([^)]*\)", " ", str(name or "").lower())
+    low = low.replace(".", " ").replace("-", " ")
+    low = re.sub(r"\b(?:jn|junction|terminus|terminal|local)\b", " ", low)
+    low = re.sub(r"\s+", " ", low).strip()
+    return "nalla sopara" if low == "nalasopara" else low
+
+
+def _resolve_station_codes(station: str) -> List[str]:
+    clean = station.strip()
+    if not clean:
+        return []
+    store.ensure_loaded()
+    upper = clean.upper()
+    if upper in store.stations_by_code or (len(upper) <= 5 and upper.isalpha() and clean == upper):
+        return CODE_ALIASES.get(upper, [upper])
+
+    norm = _norm_station_text(clean)
+    cfg = store.get_station_platform_config(clean)
+    cfg_code = str(cfg.get("code") or "").strip().upper()
+    mapped = _LOCAL_NAME_TO_CODES.get(norm)
+    if mapped:
+        out = list(mapped)
+        if cfg_code and cfg_code not in out:
+            out.append(cfg_code)
+        return out
+    if cfg_code:
+        return CODE_ALIASES.get(cfg_code, [cfg_code])
+
+    codes: List[str] = []
+    for hit in store.search_stations(clean, limit=6):
+        c = str(hit.get("code") or "").strip().upper()
+        n = _norm_station_text(str(hit.get("name") or ""))
+        if c and (n == norm or norm in n) and c not in codes:
+            codes.append(c)
+    if not codes and len(upper) <= 6 and upper.isalnum():
+        codes.append(upper)
+    return codes
+
+
+def _extract_delay_minutes(delay_text: Optional[str]) -> Optional[int]:
+    if not delay_text:
+        return None
+    low = delay_text.strip().lower()
+    if not low or "sched" in low or "unavail" in low:
+        return None
+    if "right time" in low or "on time" in low or "no delay" in low:
+        return 0
+    hrs_m = re.search(r"(\d+)\s*(?:hr|hrs|hour|hours)", low)
+    mins_m = re.search(r"(\d+)\s*(?:min|mins|minute|minutes)", low)
+    total = (int(hrs_m.group(1)) * 60 if hrs_m else 0) + (
+        int(mins_m.group(1)) if mins_m else 0
+    )
+    if total <= 0:
+        num = re.search(r"(\d+)", low)
+        total = int(num.group(1)) if num else 0
+    return total if total > 0 else None
+
+
+def _static_platform_for_station(
+    local_meta: Optional[Dict[str, Any]],
+    norm_station: str,
+) -> Optional[str]:
+    if not isinstance(local_meta, dict):
+        return None
+    stop_pfs = local_meta.get("stop_platforms")
+    if isinstance(stop_pfs, dict):
+        for k, v in stop_pfs.items():
+            if _norm_station_text(str(k)) == norm_station:
+                pf = platform_store.sanitize_platform(v)
+                if pf:
+                    return pf
+    from_norm = _norm_station_text(str(local_meta.get("from_station") or ""))
+    if from_norm == norm_station:
+        return platform_store.sanitize_platform(local_meta.get("platform"))
+    return None
+
+
+def _match_stop_for_station(
+    stops: List[Dict[str, Any]],
+    station_codes: List[str],
+    norm_station: str,
+) -> Optional[Dict[str, Any]]:
+    code_candidates: set[str] = set()
+    for c in station_codes:
+        cu = c.upper()
+        code_candidates.add(cu)
+        for alias in CODE_ALIASES.get(cu, ()):
+            code_candidates.add(alias.upper())
+
+    for s in stops:
+        sc = str(s.get("s") or "").strip().upper()
+        if sc and sc in code_candidates:
+            return s
+    for s in stops:
+        sn = _norm_station_text(str(s.get("n") or ""))
+        if sn and (sn == norm_station or (norm_station == "dadar" and sn in ("dadar western", "dadar central"))):
+            return s
+    return None
+
+
+def _clean_live_station_name(raw: Any) -> str:
+    text = re.sub(r"\s+", " ", str(raw or "")).strip()
+    if not text:
+        return ""
+    if text.startswith("(") and text.endswith(")") and len(text) > 2:
+        text = text[1:-1].strip()
+    low = text.lower()
+    if "elphinstone" in low:
+        return "Prabhadevi"
+    if low in ("dadar western", "dadar central"):
+        return "Dadar"
+    if low == "nallasopara":
+        return "Nalla Sopara"
+    return text
+
+
+def _build_local_live_location_text(
+    live: Optional[Dict[str, Any]],
+    stops: List[Dict[str, Any]],
+    delay_min: Optional[int],
+) -> Optional[str]:
+    if not isinstance(live, dict) or not live.get("liveAvailable") or not stops:
+        return None
+    reason = str(live.get("liveStatusReason") or "").strip().lower()
+    if reason == "not_started_yet":
+        return None
+    msg_low = str(live.get("statusMessage") or "").strip().lower()
+    if msg_low.startswith(("yet to start", "not started", "cancelled")):
+        return None
+    if "cancel" in str(live.get("dl") or "").lower():
+        return None
+
+    passed_states = {"departed", "arrived", "passing", "destination_reached"}
+    last_passed_idx: Optional[int] = None
+    for idx, st in enumerate(stops):
+        state = str(st.get("p") or "").strip().lower()
+        if state in passed_states:
+            last_passed_idx = idx
+
+    if last_passed_idx is None:
+        cs_code = str(live.get("cs") or "").strip().upper()
+        if cs_code:
+            for idx, st in enumerate(stops):
+                if str(st.get("s") or "").strip().upper() == cs_code:
+                    last_passed_idx = idx
+                    break
+        if last_passed_idx is None:
+            cs_name = _clean_live_station_name(live.get("currentStationName"))
+            if cs_name:
+                loc_part = f"At {cs_name}"
+                if delay_min is not None and delay_min > 0:
+                    return f"{loc_part}, {delay_min} min Late"
+                return loc_part
+            return None
+
+    cur_stop = stops[last_passed_idx]
+    cur_state = str(cur_stop.get("p") or "").strip().lower()
+    cur_name = _clean_live_station_name(cur_stop.get("n") or cur_stop.get("s"))
+    if not cur_name:
+        return None
+
+    if last_passed_idx >= len(stops) - 1 or cur_state in (
+        "",
+        "arrived",
+        "passing",
+        "destination_reached",
+    ):
+        loc_part = f"At {cur_name}"
+    else:
+        next_stop = stops[last_passed_idx + 1]
+        next_name = _clean_live_station_name(next_stop.get("n") or next_stop.get("s"))
+        if next_name and next_name.lower() != cur_name.lower():
+            loc_part = f"Between {cur_name} - {next_name}"
+        else:
+            loc_part = f"At {cur_name}"
+
+    if delay_min is not None and delay_min > 0:
+        return f"{loc_part}, {delay_min} min Late"
+    return loc_part
+
+
+async def _fetch_live_for_board(train_no: str, today_ist: str) -> Optional[Dict[str, Any]]:
+    async def _probe_with_crowd_fallback() -> Optional[Dict[str, Any]]:
+        res = await fetch_live_raced(train_no, fast_board=True)
+        if isinstance(res, dict):
+            reason = str(res.get("liveStatusReason") or "").strip().lower()
+            if res.get("liveAvailable") or reason in ("cancelled", "not_running_on_date"):
+                return res
+        try:
+            crowd_fb = await asyncio.wait_for(
+                asyncio.to_thread(build_crowd_live_train_status, train_no, today_ist),
+                timeout=0.8,
+            )
+            if isinstance(crowd_fb, dict) and crowd_fb.get("liveAvailable"):
+                return crowd_fb
+        except Exception:
+            pass
+        return res
+
+    payload, _ = await live_cache.get_or_fetch(
+        (train_no, today_ist),
+        _probe_with_crowd_fallback,
+    )
+    return payload if isinstance(payload, dict) else None
+
+
+@router.get("/search")
+async def search_stations(
+    response: Response,
+    q: str = Query("", description="Station code or name query"),
+    limit: int = Query(25, ge=1, le=100),
+) -> Dict[str, Any]:
+    """Return matching stations strictly from startup-loaded RAM index (< 5ms)."""
+    matches = store.search_stations(q, limit=limit)
+    for k, v in STATIC_CACHE_HEADERS.items():
+        response.headers[k] = v
+    return {"stations": matches}
+
+
+@router.get("/platforms")
+async def get_station_platforms(
+    response: Response,
+    station: str = Query(..., min_length=1, description="Station name or code, e.g. Virar or VR"),
+) -> Dict[str, Any]:
+    """Return actual platform count & ordered platform labels for a station."""
+    store.ensure_loaded()
+    clean_station = station.strip()
+    codes = _resolve_station_codes(clean_station)
+    cfg = store.get_station_platform_config(clean_station, codes)
+    for k, v in STATIC_CACHE_HEADERS.items():
+        response.headers[k] = v
+    return {
+        "station": cfg["name"] or clean_station,
+        "stationCode": cfg["code"] or (codes[0] if codes else clean_station.upper()[:5]),
+        "platformCount": cfg["platformCount"],
+        "platforms": cfg["platforms"],
+    }
+
+
+@router.get("/local-board")
+async def get_local_station_board(
+    response: Response,
+    station: str = Query(..., min_length=1, description="Station name or code, e.g. Virar or VR"),
+    trains: str = Query("", description="Comma-separated train numbers to enrich"),
+    include_live: bool = Query(True, description="Whether to probe live status & platforms"),
+) -> Dict[str, Any]:
+    """Return station platform config, verified consensus platforms & live departure status."""
+    store.ensure_loaded()
+    clean_station = station.strip()
+    norm_station = _norm_station_text(clean_station)
+    codes = _resolve_station_codes(clean_station)
+    platform_cfg = store.get_station_platform_config(clean_station, codes)
+    primary_code = (
+        platform_cfg["code"]
+        or (codes[0] if codes else clean_station.upper()[:5])
+    )
+    station_platforms: List[str] = list(platform_cfg.get("platforms") or [])
+    platform_count: int = int(platform_cfg.get("platformCount") or len(station_platforms))
+
+    raw_trains = [t.strip().upper() for t in trains.split(",") if t.strip()]
+    if not raw_trains:
+        local_list = store.local_trains_by_station_norm.get(
+            store._norm_station_key(clean_station), []
+        )
+        raw_trains = [
+            str(item.get("train_no") or "").strip().upper()
+            for item in local_list
+            if item.get("train_no")
+        ]
+    unique_trains = sorted(dict.fromkeys(raw_trains))[:24]
+
+    snap = sync_broker.snapshot()
+    cache_key = (norm_station, tuple(unique_trains), include_live)
+    cached = _BOARD_CACHE.get(cache_key)
+    if (
+        cached is not None
+        and cached.get("platformsRev") == snap.get("platforms_rev", 1)
+        and cached.get("scheduleVersion") == snap.get("schedules_version", "1.0.0")
+    ):
+        response.headers["Cache-Control"] = "public, max-age=15, s-maxage=20, stale-while-revalidate=30"
+        response.headers["CDN-Cache-Control"] = "public, s-maxage=20, stale-while-revalidate=30"
+        return cached
+
+    inflight = _BOARD_INFLIGHT.get(cache_key)
+    if inflight is not None:
+        result = await asyncio.shield(inflight)
+        response.headers["Cache-Control"] = "public, max-age=15, s-maxage=20, stale-while-revalidate=30"
+        response.headers["CDN-Cache-Control"] = "public, s-maxage=20, stale-while-revalidate=30"
+        return result
+
+    loop = asyncio.get_running_loop()
+    fut: asyncio.Future[Dict[str, Any]] = loop.create_future()
+    _BOARD_INFLIGHT[cache_key] = fut
+
+    try:
+        consensus_task = asyncio.create_task(
+            platform_store.get_station_board_platforms(codes, unique_trains)
+        )
+
+        today_dt = datetime.now(_IST)
+        today_ist = today_dt.strftime("%Y-%m-%d")
+        today_weekday = today_dt.weekday()
+        live_by_train: Dict[str, Dict[str, Any]] = {}
+        had_probe_timeout = False
+
+        if include_live and unique_trains:
+            # First harvest already-warm live/completed cache entries with zero latency.
+            to_probe: List[str] = []
+            for tn in unique_trains:
+                runs_today, _, _ = store.check_local_running_day(tn, today_weekday)
+                if not runs_today:
+                    continue
+                warm = live_cache.get_cached((tn, today_ist)) or live_cache.get_completed(
+                    (tn, today_ist)
+                )
+                if isinstance(warm, dict):
+                    live_by_train[tn] = warm
+                elif len(to_probe) < 12:
+                    to_probe.append(tn)
+
+            if to_probe:
+                sem = asyncio.Semaphore(8)
+
+                async def _bounded_probe(tn: str) -> Tuple[str, Optional[Dict[str, Any]]]:
+                    async with sem:
+                        return tn, await _fetch_live_for_board(tn, today_ist)
+
+                tasks = [asyncio.create_task(_bounded_probe(tn)) for tn in to_probe]
+                done, pending = await asyncio.wait(tasks, timeout=4.5)
+                for finished in done:
+                    if finished.cancelled():
+                        continue
+                    try:
+                        item = finished.result()
+                        if isinstance(item, tuple) and item[1] is not None:
+                            live_by_train[item[0]] = item[1]
+                    except Exception:
+                        pass
+                if pending:
+                    had_probe_timeout = True
+                    for leftover in pending:
+                        leftover.cancel()
+                    await asyncio.gather(*pending, return_exceptions=True)
+
+        try:
+            consensus_platforms = await asyncio.wait_for(consensus_task, timeout=1.5)
+        except Exception:
+            consensus_platforms = {}
+
+        entries: Dict[str, Dict[str, Any]] = {}
+        for tn in unique_trains:
+            live = live_by_train.get(tn)
+            local_meta = store.local_trains_by_no.get(tn)
+            consensus_pf = platform_store.sanitize_platform(consensus_platforms.get(tn))
+            static_pf = _static_platform_for_station(local_meta, norm_station)
+            verified_pf_fallback = consensus_pf or static_pf
+
+            runs_today, not_on_label, not_run_msg = store.check_local_running_day(
+                tn, today_weekday
+            )
+            if not runs_today:
+                entries[tn] = {
+                    "trainNo": tn,
+                    "platform": verified_pf_fallback,
+                    "origin": (local_meta or {}).get("from_station") or None,
+                    "destination": (local_meta or {}).get("to_station") or None,
+                    "departure": None,
+                    "scheduledDeparture": None,
+                    "delayMinutes": None,
+                    "status": "cancelled",
+                    "delayText": not_on_label or "Not Running Today",
+                    "liveLocationText": (
+                        f"{not_on_label} • Cancelled today"
+                        if not_on_label
+                        else (not_run_msg or "Does not run today")
+                    ),
+                    "liveAvailable": False,
+                }
+                continue
+            raw_stops = (
+                live.get("stops")
+                if isinstance(live, dict) and isinstance(live.get("stops"), list)
+                else []
+            )
+            matched_stop = (
+                _match_stop_for_station(raw_stops, codes, norm_station)
+                if raw_stops
+                else None
+            )
+
+            # Reject stale/mismatched upstream routes that do not even pass through
+            # the queried station (e.g. legacy 2017 numbering without Virar).
+            valid_route_match = bool(raw_stops) and matched_stop is not None
+            stops = raw_stops if valid_route_match else []
+
+            live_pf = (
+                platform_store.sanitize_platform(matched_stop.get("pf"))
+                if valid_route_match and matched_stop is not None
+                else None
+            )
+            verified_pf = live_pf or consensus_pf or static_pf
+
+            is_live = bool(valid_route_match and live and live.get("liveAvailable"))
+            dl_raw = str(live.get("dl") or "").strip() if isinstance(live, dict) else ""
+            reason_raw = (
+                str(live.get("liveStatusReason") or "").strip().lower()
+                if isinstance(live, dict)
+                else ""
+            )
+            status_raw = (
+                str(live.get("status") or "").strip().lower()
+                if isinstance(live, dict)
+                else ""
+            )
+            is_cancelled = bool(
+                valid_route_match
+                and live
+                and (
+                    reason_raw == "cancelled"
+                    or status_raw == "cancelled"
+                    or "cancel" in dl_raw.lower()
+                )
+            )
+            delay_min = _extract_delay_minutes(dl_raw) if is_live else None
+            stop_state = (
+                str(matched_stop.get("p") or "").lower()
+                if valid_route_match and matched_stop
+                else ""
+            )
+
+            if not is_live and not is_cancelled and verified_pf is None and not valid_route_match:
+                continue
+
+            if is_cancelled:
+                status = "cancelled"
+                delay_text = "Cancelled"
+            elif stop_state in ("departed", "destination_reached"):
+                status = "departed"
+                delay_text = f"{delay_min} min late" if delay_min and delay_min > 0 else "Departed"
+            elif is_live and delay_min is not None and delay_min > 0:
+                status = "delayed"
+                delay_text = f"{delay_min} min late"
+            elif is_live:
+                status = "on_time"
+                delay_text = "On time"
+            else:
+                status = "scheduled"
+                delay_text = "Scheduled"
+
+            origin: Optional[str] = None
+            dest: Optional[str] = None
+            if stops:
+                cand_origin = str(stops[0].get("n") or "").strip()
+                cand_dest = str(stops[-1].get("n") or "").strip()
+                if isinstance(local_meta, dict) and cand_origin:
+                    meta_stops_norm = [
+                        store._norm_station_key(str(s))
+                        for s in (local_meta.get("stops") or [])
+                    ]
+                    cand_origin_norm = store._norm_station_key(cand_origin)
+                    matched_idx = (
+                        meta_stops_norm.index(cand_origin_norm)
+                        if cand_origin_norm in meta_stops_norm
+                        else -1
+                    )
+                    if matched_idx > 0:
+                        origin = str(local_meta.get("from_station") or "").strip() or cand_origin
+                    else:
+                        origin = cand_origin
+                else:
+                    origin = cand_origin or None
+                dest = cand_dest or None
+
+            dep_hhmm = None
+            sched_hhmm = None
+            if valid_route_match and matched_stop is not None:
+                sched_hhmm = matched_stop.get("sd") or matched_stop.get("sa")
+                dep_hhmm = matched_stop.get("ad") or matched_stop.get("aa") or sched_hhmm
+
+            live_location_text = (
+                "Train service cancelled"
+                if is_cancelled
+                else (
+                    _build_local_live_location_text(live, stops, delay_min)
+                    if is_live
+                    else None
+                )
+            )
+
+            entries[tn] = {
+                "trainNo": tn,
+                "platform": verified_pf,
+                "origin": origin or None,
+                "destination": dest or None,
+                "departure": dep_hhmm,
+                "scheduledDeparture": sched_hhmm,
+                "delayMinutes": delay_min,
+                "status": status,
+                "delayText": delay_text,
+                "liveLocationText": live_location_text,
+                "liveAvailable": is_live,
+            }
+
+        snap = sync_broker.snapshot()
+        payload: Dict[str, Any] = {
+            "station": platform_cfg["name"] or clean_station,
+            "stationCode": primary_code,
+            "platformCount": platform_count,
+            "platforms": station_platforms,
+            "updatedAt": datetime.now(_IST).isoformat(),
+            "platformsRev": snap.get("platforms_rev", 1),
+            "scheduleVersion": snap.get("schedules_version", "1.0.0"),
+            "entries": entries,
+        }
+        if not had_probe_timeout:
+            _BOARD_CACHE[cache_key] = payload
+            response.headers["Cache-Control"] = "public, max-age=15, s-maxage=20, stale-while-revalidate=30"
+            response.headers["CDN-Cache-Control"] = "public, s-maxage=20, stale-while-revalidate=30"
+        else:
+            response.headers["Cache-Control"] = "no-store"
+            response.headers["CDN-Cache-Control"] = "no-store"
+        if not fut.done():
+            fut.set_result(payload)
+        return payload
+    except BaseException as exc:
+        if not fut.done():
+            fut.set_exception(exc)
+        raise
+    finally:
+        if _BOARD_INFLIGHT.get(cache_key) is fut:
+            _BOARD_INFLIGHT.pop(cache_key, None)

@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: findmytr-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: DATA_VERSION
+        value: "1.0.0"
+      - key: MONGODB_URI
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: OPENCELLID_KEY
+        sync: false
+      - key: ADMIN_API_KEY
+        sync: false

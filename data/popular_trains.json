@@ -1,0 +1,742 @@
+[
+  {
+    "tn": "12951",
+    "nm": "Mumbai Central - New Delhi Tejas Rajdhani Express",
+    "dl": "Scheduled",
+    "cs": null,
+    "lu": null,
+    "status": "scheduled",
+    "liveAvailable": false,
+    "lat": 25.2233,
+    "lng": 75.8812,
+    "stops": [
+      {
+        "s": "MMCT",
+        "n": "Mumbai Central",
+        "sa": "17:00",
+        "sd": "17:00",
+        "km": 0,
+        "pf": "1",
+        "p": "upcoming"
+      },
+      {
+        "s": "ST",
+        "n": "Surat",
+        "sa": "19:43",
+        "sd": "19:48",
+        "km": 263,
+        "pf": "2",
+        "p": "upcoming"
+      },
+      {
+        "s": "BRC",
+        "n": "Vadodara Jn",
+        "sa": "21:06",
+        "sd": "21:16",
+        "km": 392,
+        "pf": "1",
+        "p": "upcoming"
+      },
+      {
+        "s": "RTM",
+        "n": "Ratlam Jn",
+        "sa": "00:25",
+        "sd": "00:28",
+        "km": 653,
+        "pf": "4",
+        "p": "upcoming"
+      },
+      {
+        "s": "KOTA",
+        "n": "Kota Jn",
+        "sa": "03:15",
+        "sd": "03:20",
+        "km": 920,
+        "pf": "1",
+        "p": "upcoming"
+      },
+      {
+        "s": "NDLS",
+        "n": "New Delhi",
+        "sa": "08:32",
+        "sd": "08:32",
+        "km": 1386,
+        "pf": "3",
+        "p": "upcoming"
+      }
+    ]
+  },
+  {
+    "tn": "12952",
+    "nm": "New Delhi - Mumbai Central Tejas Rajdhani Express",
+    "dl": "Scheduled",
+    "cs": null,
+    "lu": null,
+    "status": "scheduled",
+    "liveAvailable": false,
+    "lat": 22.3106,
+    "lng": 73.1812,
+    "stops": [
+      {
+        "s": "NDLS",
+        "n": "New Delhi",
+        "sa": "16:55",
+        "sd": "16:55",
+        "km": 0,
+        "pf": "3",
+        "p": "upcoming"
+      },
+      {
+        "s": "KOTA",
+        "n": "Kota Jn",
+        "sa": "21:30",
+        "sd": "21:35",
+        "km": 466,
+        "pf": "2",
+        "p": "upcoming"
+      },
+      {
+        "s": "RTM",
+        "n": "Ratlam Jn",
+        "sa": "00:15",
+        "sd": "00:18",
+        "km": 733,
+        "pf": "4",
+        "p": "upcoming"
+      },
+      {
+        "s": "BRC",
+        "n": "Vadodara Jn",
+        "sa": "03:38",
+        "sd": "03:48",
+        "km": 994,
+        "pf": "1",
+        "p": "upcoming"
+      },
+      {
+        "s": "ST",
+        "n": "Surat",
+        "sa": "05:13",
+        "sd": "05:18",
+        "km": 1123,
+        "pf": "1",
+        "p": "upcoming"
+      },
+      {
+        "s": "MMCT",
+        "n": "Mumbai Central",
+        "sa": "08:35",
+        "sd": "08:35",
+        "km": 1386,
+        "pf": "1",
+        "p": "upcoming"
+      }
+    ]
+  },
+  {
+    "tn": "12301",
+    "nm": "Howrah - New Delhi Rajdhani Express",
+    "dl": "Scheduled",
+    "cs": null,
+    "lu": null,
+    "status": "scheduled",
+    "liveAvailable": false,
+    "lat": 26.4539,
+    "lng": 80.3512,
+    "stops": [
+      {
+        "s": "HWH",
+        "n": "Howrah Jn",
+        "sa": "16:50",
+        "sd": "16:50",
+        "km": 0,
+        "pf": "9",
+        "p": "upcoming"
+      },
+      {
+        "s": "DDU",
+        "n": "Pt. Deen Dayal Upadhyaya Jn",
+        "sa": "00:55",
+        "sd": "01:05",
+        "km": 678,
+        "pf": "2",
+        "p": "upcoming"
+      },
+      {
+        "s": "PRYJ",
+        "n": "Prayagraj Jn",
+        "sa": "02:43",
+        "sd": "02:45",
+        "km": 825,
+        "pf": "1",
+        "p": "upcoming"
+      },
+      {
+        "s": "CNB",
+        "n": "Kanpur Central",
+        "sa": "04:50",
+        "sd": "04:55",
+        "km": 1020,
+        "pf": "3",
+        "p": "upcoming"
+      },
+      {
+        "s": "NDLS",
+        "n": "New Delhi",
+        "sa": "10:05",
+        "sd": "10:05",
+        "km": 1450,
+        "pf": "5",
+        "p": "upcoming"
+      }
+    ]
+  },
+  {
+    "tn": "12002",
+    "nm": "New Delhi - Rani Kamalapati Shatabdi Express",
+    "dl": "Scheduled",
+    "cs": null,
+    "lu": null,
+    "status": "scheduled",
+    "liveAvailable": false,
+    "lat": 25.4358,
+    "lng": 78.5539,
+    "stops": [
+      {
+        "s": "NDLS",
+        "n": "New Delhi",
+        "sa": "06:00",
+        "sd": "06:00",
+        "km": 0,
+        "pf": "1",
+        "p": "upcoming"
+      },
+      {
+        "s": "AGC",
+        "n": "Agra Cantt",
+        "sa": "07:50",
+        "sd": "07:55",
+        "km": 195,
+        "pf": "1",
+        "p": "upcoming"
+      },
+      {
+        "s": "VGLJ",
+        "n": "Virangana Lakshmibai Jhansi",
+        "sa": "10:45",
+        "sd": "10:50",
+        "km": 410,
+        "pf": "2",
+        "p": "upcoming"
+      },
+      {
+        "s": "BPL",
+        "n": "Bhopal Jn",
+        "sa": "14:25",
+        "sd": "14:30",
+        "km": 702,
+        "pf": "1",
+        "p": "upcoming"
+      }
+    ]
+  },
+  {
+    "tn": "22436",
+    "nm": "New Delhi - Varanasi Vande Bharat Express",
+    "dl": "Scheduled",
+    "cs": null,
+    "lu": null,
+    "status": "scheduled",
+    "liveAvailable": false,
+    "lat": 25.4448,
+    "lng": 81.8256,
+    "stops": [
+      {
+        "s": "NDLS",
+        "n": "New Delhi",
+        "sa": "06:00",
+        "sd": "06:00",
+        "km": 0,
+        "pf": "16",
+        "p": "upcoming"
+      },
+      {
+        "s": "CNB",
+        "n": "Kanpur Central",
+        "sa": "10:08",
+        "sd": "10:10",
+        "km": 440,
+        "pf": "1",
+        "p": "upcoming"
+      },
+      {
+        "s": "PRYJ",
+        "n": "Prayagraj Jn",
+        "sa": "12:08",
+        "sd": "12:10",
+        "km": 635,
+        "pf": "6",
+        "p": "upcoming"
+      },
+      {
+        "s": "BSB",
+        "n": "Varanasi Jn",
+        "sa": "14:00",
+        "sd": "14:00",
+        "km": 759,
+        "pf": "1",
+        "p": "upcoming"
+      }
+    ]
+  },
+  {
+    "tn": "12627",
+    "nm": "Karnataka Express",
+    "dl": "Scheduled",
+    "cs": null,
+    "lu": null,
+    "status": "scheduled",
+    "liveAvailable": false,
+    "lat": 21.1524,
+    "lng": 79.0889,
+    "stops": [
+      {
+        "s": "SBC",
+        "n": "KSR Bengaluru",
+        "sa": "19:20",
+        "sd": "19:20",
+        "km": 0,
+        "pf": "1",
+        "p": "upcoming"
+      },
+      {
+        "s": "SC",
+        "n": "Secunderabad Jn",
+        "sa": "07:10",
+        "sd": "07:20",
+        "km": 680,
+        "pf": "1",
+        "p": "upcoming"
+      },
+      {
+        "s": "NGP",
+        "n": "Nagpur Jn",
+        "sa": "16:15",
+        "sd": "16:20",
+        "km": 1280,
+        "pf": "2",
+        "p": "upcoming"
+      },
+      {
+        "s": "BPL",
+        "n": "Bhopal Jn",
+        "sa": "22:30",
+        "sd": "22:35",
+        "km": 1670,
+        "pf": "3",
+        "p": "upcoming"
+      },
+      {
+        "s": "NDLS",
+        "n": "New Delhi",
+        "sa": "09:00",
+        "sd": "09:00",
+        "km": 2372,
+        "pf": "4",
+        "p": "upcoming"
+      }
+    ]
+  },
+  {
+    "tn": "12621",
+    "nm": "Tamil Nadu Express",
+    "dl": "Scheduled",
+    "cs": null,
+    "lu": null,
+    "status": "scheduled",
+    "liveAvailable": false,
+    "lat": 16.5186,
+    "lng": 80.6199,
+    "stops": [
+      {
+        "s": "MAS",
+        "n": "MGR Chennai Central",
+        "sa": "22:00",
+        "sd": "22:00",
+        "km": 0,
+        "pf": "6",
+        "p": "upcoming"
+      },
+      {
+        "s": "BZA",
+        "n": "Vijayawada Jn",
+        "sa": "04:15",
+        "sd": "04:25",
+        "km": 430,
+        "pf": "1",
+        "p": "upcoming"
+      },
+      {
+        "s": "NGP",
+        "n": "Nagpur Jn",
+        "sa": "13:55",
+        "sd": "14:00",
+        "km": 1094,
+        "pf": "1",
+        "p": "upcoming"
+      },
+      {
+        "s": "BPL",
+        "n": "Bhopal Jn",
+        "sa": "19:50",
+        "sd": "19:55",
+        "km": 1484,
+        "pf": "2",
+        "p": "upcoming"
+      },
+      {
+        "s": "NDLS",
+        "n": "New Delhi",
+        "sa": "06:30",
+        "sd": "06:30",
+        "km": 2182,
+        "pf": "2",
+        "p": "upcoming"
+      }
+    ]
+  },
+  {
+    "tn": "12123",
+    "nm": "Deccan Queen Express",
+    "dl": "Scheduled",
+    "cs": null,
+    "lu": null,
+    "status": "scheduled",
+    "liveAvailable": false,
+    "lat": 18.5289,
+    "lng": 73.8744,
+    "stops": [
+      {
+        "s": "CSMT",
+        "n": "Chhatrapati Shivaji Maharaj Terminus",
+        "sa": "17:10",
+        "sd": "17:10",
+        "km": 0,
+        "pf": "12",
+        "p": "upcoming"
+      },
+      {
+        "s": "DR",
+        "n": "Dadar Central",
+        "sa": "17:20",
+        "sd": "17:22",
+        "km": 9,
+        "pf": "4",
+        "p": "upcoming"
+      },
+      {
+        "s": "KYN",
+        "n": "Kalyan Jn",
+        "sa": "17:58",
+        "sd": "18:00",
+        "km": 54,
+        "pf": "3",
+        "p": "upcoming"
+      },
+      {
+        "s": "PUNE",
+        "n": "Pune Jn",
+        "sa": "20:25",
+        "sd": "20:25",
+        "km": 192,
+        "pf": "1",
+        "p": "upcoming"
+      }
+    ]
+  },
+  {
+    "tn": "12903",
+    "nm": "Golden Temple Mail",
+    "dl": "Scheduled",
+    "cs": null,
+    "lu": null,
+    "status": "scheduled",
+    "liveAvailable": false,
+    "lat": 27.1583,
+    "lng": 77.9896,
+    "stops": [
+      {
+        "s": "MMCT",
+        "n": "Mumbai Central",
+        "sa": "18:45",
+        "sd": "18:45",
+        "km": 0,
+        "pf": "3",
+        "p": "upcoming"
+      },
+      {
+        "s": "ST",
+        "n": "Surat",
+        "sa": "22:02",
+        "sd": "22:07",
+        "km": 263,
+        "pf": "1",
+        "p": "upcoming"
+      },
+      {
+        "s": "KOTA",
+        "n": "Kota Jn",
+        "sa": "07:10",
+        "sd": "07:20",
+        "km": 920,
+        "pf": "2",
+        "p": "upcoming"
+      },
+      {
+        "s": "AGC",
+        "n": "Agra Cantt",
+        "sa": "11:40",
+        "sd": "11:45",
+        "km": 1190,
+        "pf": "1",
+        "p": "upcoming"
+      },
+      {
+        "s": "NZM",
+        "n": "Hazrat Nizamuddin",
+        "sa": "14:05",
+        "sd": "14:15",
+        "km": 1379,
+        "pf": "3",
+        "p": "upcoming"
+      }
+    ]
+  },
+  {
+    "tn": "12259",
+    "nm": "Sealdah - Bikaner Duronto Express",
+    "dl": "Scheduled",
+    "cs": null,
+    "lu": null,
+    "status": "scheduled",
+    "liveAvailable": false,
+    "lat": 25.2804,
+    "lng": 83.12,
+    "stops": [
+      {
+        "s": "HWH",
+        "n": "Howrah Jn",
+        "sa": "17:00",
+        "sd": "17:00",
+        "km": 0,
+        "pf": "12",
+        "p": "upcoming"
+      },
+      {
+        "s": "DDU",
+        "n": "Pt. Deen Dayal Upadhyaya Jn",
+        "sa": "01:30",
+        "sd": "01:40",
+        "km": 678,
+        "pf": "4",
+        "p": "upcoming"
+      },
+      {
+        "s": "CNB",
+        "n": "Kanpur Central",
+        "sa": "05:45",
+        "sd": "05:50",
+        "km": 1020,
+        "pf": "2",
+        "p": "upcoming"
+      },
+      {
+        "s": "NDLS",
+        "n": "New Delhi",
+        "sa": "11:10",
+        "sd": "11:25",
+        "km": 1450,
+        "pf": "1",
+        "p": "upcoming"
+      }
+    ]
+  },
+  {
+    "tn": "20901",
+    "nm": "Mumbai Central - Gandhinagar Vande Bharat Express",
+    "dl": "Scheduled",
+    "cs": null,
+    "lu": null,
+    "status": "scheduled",
+    "liveAvailable": false,
+    "lat": 23.0261,
+    "lng": 72.6009,
+    "stops": [
+      {
+        "s": "MMCT",
+        "n": "Mumbai Central",
+        "sa": "06:00",
+        "sd": "06:00",
+        "km": 0,
+        "pf": "4",
+        "p": "upcoming"
+      },
+      {
+        "s": "ST",
+        "n": "Surat",
+        "sa": "08:50",
+        "sd": "08:53",
+        "km": 263,
+        "pf": "1",
+        "p": "upcoming"
+      },
+      {
+        "s": "BRC",
+        "n": "Vadodara Jn",
+        "sa": "10:10",
+        "sd": "10:13",
+        "km": 392,
+        "pf": "2",
+        "p": "upcoming"
+      },
+      {
+        "s": "ADI",
+        "n": "Ahmedabad Jn",
+        "sa": "11:25",
+        "sd": "11:30",
+        "km": 492,
+        "pf": "1",
+        "p": "upcoming"
+      }
+    ]
+  },
+  {
+    "tn": "12424",
+    "nm": "Dibrugarh Rajdhani Express",
+    "dl": "Scheduled",
+    "cs": null,
+    "lu": null,
+    "status": "scheduled",
+    "liveAvailable": false,
+    "lat": 25.6029,
+    "lng": 85.1376,
+    "stops": [
+      {
+        "s": "NDLS",
+        "n": "New Delhi",
+        "sa": "16:20",
+        "sd": "16:20",
+        "km": 0,
+        "pf": "15",
+        "p": "upcoming"
+      },
+      {
+        "s": "CNB",
+        "n": "Kanpur Central",
+        "sa": "21:02",
+        "sd": "21:07",
+        "km": 440,
+        "pf": "5",
+        "p": "upcoming"
+      },
+      {
+        "s": "PRYJ",
+        "n": "Prayagraj Jn",
+        "sa": "23:08",
+        "sd": "23:10",
+        "km": 635,
+        "pf": "3",
+        "p": "upcoming"
+      },
+      {
+        "s": "PNBE",
+        "n": "Patna Jn",
+        "sa": "04:10",
+        "sd": "04:20",
+        "km": 996,
+        "pf": "1",
+        "p": "upcoming"
+      }
+    ]
+  },
+  {
+    "tn": "12015",
+    "nm": "Ajmer Shatabdi Express",
+    "dl": "Scheduled",
+    "cs": null,
+    "lu": null,
+    "status": "scheduled",
+    "liveAvailable": false,
+    "lat": 26.9196,
+    "lng": 75.788,
+    "stops": [
+      {
+        "s": "NDLS",
+        "n": "New Delhi",
+        "sa": "06:10",
+        "sd": "06:10",
+        "km": 0,
+        "pf": "1",
+        "p": "upcoming"
+      },
+      {
+        "s": "JP",
+        "n": "Jaipur Jn",
+        "sa": "10:40",
+        "sd": "10:45",
+        "km": 308,
+        "pf": "1",
+        "p": "upcoming"
+      }
+    ]
+  },
+  {
+    "tn": "12555",
+    "nm": "Gorakhdham Express",
+    "dl": "Scheduled",
+    "cs": null,
+    "lu": null,
+    "status": "scheduled",
+    "liveAvailable": false,
+    "lat": 26.8318,
+    "lng": 80.9212,
+    "stops": [
+      {
+        "s": "GKP",
+        "n": "Gorakhpur Jn",
+        "sa": "16:35",
+        "sd": "16:35",
+        "km": 0,
+        "pf": "2",
+        "p": "upcoming"
+      },
+      {
+        "s": "LKO",
+        "n": "Lucknow Charbagh",
+        "sa": "21:20",
+        "sd": "21:30",
+        "km": 270,
+        "pf": "4",
+        "p": "upcoming"
+      },
+      {
+        "s": "CNB",
+        "n": "Kanpur Central",
+        "sa": "23:18",
+        "sd": "23:23",
+        "km": 344,
+        "pf": "2",
+        "p": "upcoming"
+      },
+      {
+        "s": "NDLS",
+        "n": "New Delhi",
+        "sa": "05:35",
+        "sd": "05:35",
+        "km": 784,
+        "pf": "7",
+        "p": "upcoming"
+      }
+    ]
+  }
+]

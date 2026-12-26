@@ -1,0 +1,1571 @@
+{
+  "byName": {
+    "airoli": {
+      "name": "Airoli",
+      "code": "AIRL",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "ambernath": {
+      "name": "Ambernath",
+      "code": "ABH",
+      "platformCount": 3,
+      "platforms": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    "ambivli": {
+      "name": "Ambivli",
+      "code": "ABY",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "andheri": {
+      "name": "Andheri",
+      "code": "ADH",
+      "platformCount": 9,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ]
+    },
+    "asangaon": {
+      "name": "Asangaon",
+      "code": "ASO",
+      "platformCount": 3,
+      "platforms": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    "atgaon": {
+      "name": "Atgaon",
+      "code": "ATG",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "badlapur": {
+      "name": "Badlapur",
+      "code": "BUD",
+      "platformCount": 3,
+      "platforms": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    "bamandongri": {
+      "name": "Bamandongri",
+      "code": "BMDR",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "bandra": {
+      "name": "Bandra",
+      "code": "BA",
+      "platformCount": 7,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ]
+    },
+    "bhandup": {
+      "name": "Bhandup",
+      "code": "BND",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "bhayandar": {
+      "name": "Bhayandar",
+      "code": "BYR",
+      "platformCount": 6,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    "bhivpuri road": {
+      "name": "Bhivpuri Road",
+      "code": "BVS",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "boisar": {
+      "name": "Boisar",
+      "code": "BOR",
+      "platformCount": 3,
+      "platforms": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    "borivali": {
+      "name": "Borivali",
+      "code": "BVI",
+      "platformCount": 10,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "byculla": {
+      "name": "Byculla",
+      "code": "BY",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "cbd belapur": {
+      "name": "CBD Belapur",
+      "code": "BEPR",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "csmt": {
+      "name": "CSMT",
+      "code": "CSMT",
+      "platformCount": 18,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18"
+      ]
+    },
+    "charni road": {
+      "name": "Charni Road",
+      "code": "CYR",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "chembur": {
+      "name": "Chembur",
+      "code": "CMBR",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "chinchpokli": {
+      "name": "Chinchpokli",
+      "code": "CHG",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "chunabhatti": {
+      "name": "Chunabhatti",
+      "code": "CHF",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "churchgate": {
+      "name": "Churchgate",
+      "code": "CCG",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "cotton green": {
+      "name": "Cotton Green",
+      "code": "CTGN",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "currey road": {
+      "name": "Currey Road",
+      "code": "CRD",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "dadar": {
+      "name": "Dadar",
+      "code": "DDR",
+      "platformCount": 14,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14"
+      ]
+    },
+    "dahanu road": {
+      "name": "Dahanu Road",
+      "code": "DRD",
+      "platformCount": 5,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    "dahisar": {
+      "name": "Dahisar",
+      "code": "DIC",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "digha gaon": {
+      "name": "Digha Gaon",
+      "code": "DGON",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "diva": {
+      "name": "Diva",
+      "code": "DIVA",
+      "platformCount": 8,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ]
+    },
+    "dockyard road": {
+      "name": "Dockyard Road",
+      "code": "DKRD",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "dolavli": {
+      "name": "Dolavli",
+      "code": "DLV",
+      "platformCount": 1,
+      "platforms": [
+        "1"
+      ]
+    },
+    "dombivli": {
+      "name": "Dombivli",
+      "code": "DI",
+      "platformCount": 5,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    "dronagiri": {
+      "name": "Dronagiri",
+      "code": "DRNG",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "gtb nagar": {
+      "name": "GTB Nagar",
+      "code": "GTBN",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "ghansoli": {
+      "name": "Ghansoli",
+      "code": "GNSL",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "ghatkopar": {
+      "name": "Ghatkopar",
+      "code": "GC",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "goregaon": {
+      "name": "Goregaon",
+      "code": "GMN",
+      "platformCount": 7,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ]
+    },
+    "govandi": {
+      "name": "Govandi",
+      "code": "GV",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "grant road": {
+      "name": "Grant Road",
+      "code": "GTR",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "jogeshwari": {
+      "name": "Jogeshwari",
+      "code": "JOS",
+      "platformCount": 6,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    "juinagar": {
+      "name": "Juinagar",
+      "code": "JNJ",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "kalva": {
+      "name": "Kalva",
+      "code": "KLVA",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "kalyan": {
+      "name": "Kalyan",
+      "code": "KYN",
+      "platformCount": 8,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ]
+    },
+    "kandivali": {
+      "name": "Kandivali",
+      "code": "KILE",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "kanjurmarg": {
+      "name": "Kanjurmarg",
+      "code": "KJMG",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "karjat": {
+      "name": "Karjat",
+      "code": "KJT",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "kasara": {
+      "name": "Kasara",
+      "code": "KSRA",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "kelavli": {
+      "name": "Kelavli",
+      "code": "KLY",
+      "platformCount": 1,
+      "platforms": [
+        "1"
+      ]
+    },
+    "kelva road": {
+      "name": "Kelva Road",
+      "code": "KLV",
+      "platformCount": 3,
+      "platforms": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    "khadavli": {
+      "name": "Khadavli",
+      "code": "KDV",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "khandeshwar": {
+      "name": "Khandeshwar",
+      "code": "KNDS",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "khar road": {
+      "name": "Khar Road",
+      "code": "KHAR",
+      "platformCount": 6,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    "khardi": {
+      "name": "Khardi",
+      "code": "KE",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "kharghar": {
+      "name": "Kharghar",
+      "code": "KHAG",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "kharkopar": {
+      "name": "Kharkopar",
+      "code": "KHKR",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "khopoli": {
+      "name": "Khopoli",
+      "code": "KHPI",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "king's circle": {
+      "name": "King's Circle",
+      "code": "KCE",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "kopar": {
+      "name": "Kopar",
+      "code": "KOPR",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "kopar khairane": {
+      "name": "Kopar Khairane",
+      "code": "KPHN",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "kurla": {
+      "name": "Kurla",
+      "code": "CLA",
+      "platformCount": 8,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ]
+    },
+    "lower parel": {
+      "name": "Lower Parel",
+      "code": "PL",
+      "platformCount": 3,
+      "platforms": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    "lowjee": {
+      "name": "Lowjee",
+      "code": "LWJ",
+      "platformCount": 1,
+      "platforms": [
+        "1"
+      ]
+    },
+    "mahalakshmi": {
+      "name": "Mahalakshmi",
+      "code": "MX",
+      "platformCount": 3,
+      "platforms": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    "mahim": {
+      "name": "Mahim",
+      "code": "MM",
+      "platformCount": 6,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    "malad": {
+      "name": "Malad",
+      "code": "MDD",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "mankhurd": {
+      "name": "Mankhurd",
+      "code": "MNKD",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "mansarovar": {
+      "name": "Mansarovar",
+      "code": "MANR",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "marine lines": {
+      "name": "Marine Lines",
+      "code": "MEL",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "masjid": {
+      "name": "Masjid",
+      "code": "MSD",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "matunga": {
+      "name": "Matunga",
+      "code": "MTN",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "matunga road": {
+      "name": "Matunga Road",
+      "code": "MRU",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "mira road": {
+      "name": "Mira Road",
+      "code": "MIRA",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "mulund": {
+      "name": "Mulund",
+      "code": "MLND",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "mumbai central": {
+      "name": "Mumbai Central",
+      "code": "MMCT",
+      "platformCount": 9,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ]
+    },
+    "mumbra": {
+      "name": "Mumbra",
+      "code": "MBQ",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "nahur": {
+      "name": "Nahur",
+      "code": "NHU",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "naigaon": {
+      "name": "Naigaon",
+      "code": "NIG",
+      "platformCount": 3,
+      "platforms": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    "nalla sopara": {
+      "name": "Nalla Sopara",
+      "code": "NSP",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "neral": {
+      "name": "Neral",
+      "code": "NRL",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "nerul": {
+      "name": "Nerul",
+      "code": "NEU",
+      "platformCount": 6,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    "nhave sheva": {
+      "name": "Nhave-Sheva",
+      "code": "NHVA",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "palasdhari": {
+      "name": "Palasdhari",
+      "code": "PDI",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "palghar": {
+      "name": "Palghar",
+      "code": "PLG",
+      "platformCount": 3,
+      "platforms": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    "panvel": {
+      "name": "Panvel",
+      "code": "PNVL",
+      "platformCount": 7,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ]
+    },
+    "parel": {
+      "name": "Parel",
+      "code": "PR",
+      "platformCount": 5,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    "prabhadevi": {
+      "name": "Prabhadevi",
+      "code": "PBHD",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "rabale": {
+      "name": "Rabale",
+      "code": "RABE",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "ram mandir": {
+      "name": "Ram Mandir",
+      "code": "RMAR",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "ramnagar": {
+      "name": "Ramnagar",
+      "code": "RMNR",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "reay road": {
+      "name": "Reay Road",
+      "code": "RRD",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "sandhurst road": {
+      "name": "Sandhurst Road",
+      "code": "SNRD",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "sanpada": {
+      "name": "Sanpada",
+      "code": "SNPD",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "santacruz": {
+      "name": "Santacruz",
+      "code": "STC",
+      "platformCount": 6,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    "saphale": {
+      "name": "Saphale",
+      "code": "SAH",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "seawoods darave": {
+      "name": "Seawoods Darave",
+      "code": "SWDV",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "sewri": {
+      "name": "Sewri",
+      "code": "SVE",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "shahad": {
+      "name": "Shahad",
+      "code": "SHAD",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "shelu": {
+      "name": "Shelu",
+      "code": "SHLU",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "shematikhar": {
+      "name": "Shematikhar",
+      "code": "SMKT",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "sion": {
+      "name": "Sion",
+      "code": "SIN",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "thakurli": {
+      "name": "Thakurli",
+      "code": "THK",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "thane": {
+      "name": "Thane",
+      "code": "TNA",
+      "platformCount": 10,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "tilak nagar": {
+      "name": "Tilak Nagar",
+      "code": "TKNG",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "titwala": {
+      "name": "Titwala",
+      "code": "TLA",
+      "platformCount": 3,
+      "platforms": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    "turbhe": {
+      "name": "Turbhe",
+      "code": "TBH",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "ulhasnagar": {
+      "name": "Ulhasnagar",
+      "code": "ULNR",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "umroli": {
+      "name": "Umroli",
+      "code": "UOI",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "uran": {
+      "name": "Uran",
+      "code": "URAN",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "vadala road": {
+      "name": "Vadala Road",
+      "code": "VDLR",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "vaitarna": {
+      "name": "Vaitarna",
+      "code": "VTN",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "vangani": {
+      "name": "Vangani",
+      "code": "VGI",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "vangaon": {
+      "name": "Vangaon",
+      "code": "VGN",
+      "platformCount": 3,
+      "platforms": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    "vasai road": {
+      "name": "Vasai Road",
+      "code": "BSR",
+      "platformCount": 7,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ]
+    },
+    "vashi": {
+      "name": "Vashi",
+      "code": "VSH",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "vasind": {
+      "name": "Vasind",
+      "code": "VSD",
+      "platformCount": 3,
+      "platforms": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    "vidyavihar": {
+      "name": "Vidyavihar",
+      "code": "VVH",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "vikhroli": {
+      "name": "Vikhroli",
+      "code": "VK",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "vile parle": {
+      "name": "Vile Parle",
+      "code": "VLP",
+      "platformCount": 6,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    "virar": {
+      "name": "Virar",
+      "code": "VR",
+      "platformCount": 8,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ]
+    },
+    "vithalwadi": {
+      "name": "Vithalwadi",
+      "code": "VLDI",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "dadar western": {
+      "name": "Dadar",
+      "code": "DDR",
+      "platformCount": 14,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14"
+      ]
+    },
+    "dadar central": {
+      "name": "Dadar",
+      "code": "DDR",
+      "platformCount": 14,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14"
+      ]
+    },
+    "mumbai csmt": {
+      "name": "CSMT",
+      "code": "CSMT",
+      "platformCount": 18,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18"
+      ]
+    },
+    "nalasopara": {
+      "name": "Nalla Sopara",
+      "code": "NSP",
+      "platformCount": 4,
+      "platforms": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "tilaknagar": {
+      "name": "Tilak Nagar",
+      "code": "TKNG",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "kanjur marg": {
+      "name": "Kanjurmarg",
+      "code": "KJMG",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "ambarnath": {
+      "name": "Ambernath",
+      "code": "ABH",
+      "platformCount": 3,
+      "platforms": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    "vangni": {
+      "name": "Vangani",
+      "code": "VGI",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "palasdari": {
+      "name": "Palasdhari",
+      "code": "PDI",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    },
+    "dolavali": {
+      "name": "Dolavli",
+      "code": "DLV",
+      "platformCount": 1,
+      "platforms": [
+        "1"
+      ]
+    },
+    "shemtikhar": {
+      "name": "Shematikhar",
+      "code": "SMKT",
+      "platformCount": 2,
+      "platforms": [
+        "1",
+        "2"
+      ]
+    }
+  },
+  "byCode": {
+    "AIRL": "airoli",
+    "ABH": "ambernath",
+    "ABY": "ambivli",
+    "ADH": "andheri",
+    "ASO": "asangaon",
+    "ATG": "atgaon",
+    "BUD": "badlapur",
+    "BMDR": "bamandongri",
+    "BA": "bandra",
+    "BND": "bhandup",
+    "BYR": "bhayandar",
+    "BVS": "bhivpuri road",
+    "BOR": "boisar",
+    "BVI": "borivali",
+    "BY": "byculla",
+    "BEPR": "cbd belapur",
+    "CSMT": "csmt",
+    "CYR": "charni road",
+    "CMBR": "chembur",
+    "CHG": "chinchpokli",
+    "CHF": "chunabhatti",
+    "CCG": "churchgate",
+    "CTGN": "cotton green",
+    "CRD": "currey road",
+    "DDR": "dadar",
+    "DRD": "dahanu road",
+    "DIC": "dahisar",
+    "DGON": "digha gaon",
+    "DIVA": "diva",
+    "DKRD": "dockyard road",
+    "DLV": "dolavli",
+    "DI": "dombivli",
+    "DRNG": "dronagiri",
+    "GTBN": "gtb nagar",
+    "GNSL": "ghansoli",
+    "GC": "ghatkopar",
+    "GMN": "goregaon",
+    "GV": "govandi",
+    "GTR": "grant road",
+    "JOS": "jogeshwari",
+    "JNJ": "juinagar",
+    "KLVA": "kalva",
+    "KYN": "kalyan",
+    "KILE": "kandivali",
+    "KJMG": "kanjurmarg",
+    "KJT": "karjat",
+    "KSRA": "kasara",
+    "KLY": "kelavli",
+    "KLV": "kelva road",
+    "KDV": "khadavli",
+    "KNDS": "khandeshwar",
+    "KHAR": "khar road",
+    "KE": "khardi",
+    "KHAG": "kharghar",
+    "KHKR": "kharkopar",
+    "KHPI": "khopoli",
+    "KCE": "king's circle",
+    "KOPR": "kopar",
+    "KPHN": "kopar khairane",
+    "CLA": "kurla",
+    "PL": "lower parel",
+    "LWJ": "lowjee",
+    "MX": "mahalakshmi",
+    "MM": "mahim",
+    "MDD": "malad",
+    "MNKD": "mankhurd",
+    "MANR": "mansarovar",
+    "MEL": "marine lines",
+    "MSD": "masjid",
+    "MTN": "matunga",
+    "MRU": "matunga road",
+    "MIRA": "mira road",
+    "MLND": "mulund",
+    "MMCT": "mumbai central",
+    "MBQ": "mumbra",
+    "NHU": "nahur",
+    "NIG": "naigaon",
+    "NSP": "nalla sopara",
+    "NRL": "neral",
+    "NEU": "nerul",
+    "NHVA": "nhave sheva",
+    "PDI": "palasdhari",
+    "PLG": "palghar",
+    "PNVL": "panvel",
+    "PR": "parel",
+    "PBHD": "prabhadevi",
+    "RABE": "rabale",
+    "RMAR": "ram mandir",
+    "RMNR": "ramnagar",
+    "RRD": "reay road",
+    "SNRD": "sandhurst road",
+    "SNPD": "sanpada",
+    "STC": "santacruz",
+    "SAH": "saphale",
+    "SWDV": "seawoods darave",
+    "SVE": "sewri",
+    "SHAD": "shahad",
+    "SHLU": "shelu",
+    "SMKT": "shematikhar",
+    "SIN": "sion",
+    "THK": "thakurli",
+    "TNA": "thane",
+    "TKNG": "tilak nagar",
+    "TLA": "titwala",
+    "TBH": "turbhe",
+    "ULNR": "ulhasnagar",
+    "UOI": "umroli",
+    "URAN": "uran",
+    "VDLR": "vadala road",
+    "VTN": "vaitarna",
+    "VGI": "vangani",
+    "VGN": "vangaon",
+    "BSR": "vasai road",
+    "VSH": "vashi",
+    "VSD": "vasind",
+    "VVH": "vidyavihar",
+    "VK": "vikhroli",
+    "VLP": "vile parle",
+    "VR": "virar",
+    "VLDI": "vithalwadi",
+    "DR": "dadar",
+    "CSTM": "csmt",
+    "BCT": "mumbai central",
+    "BCL": "mumbai central"
+  }
+}
