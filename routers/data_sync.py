@@ -146,6 +146,33 @@ async def get_changed_schedules(response: Response) -> Dict[str, Any]:
     }
 
 
+@router.get("/local-timetable")
+async def get_local_timetable(response: Response) -> Dict[str, Any]:
+    """Return latest suburban/local timetable JSON list for OTA SQLite sync."""
+    from pathlib import Path
+    import json
+
+    sync_broker.check_disk_changes()
+    local_path = Path(__file__).resolve().parent.parent / "data" / "local_timetable.json"
+    trains: List[Any] = []
+    if local_path.is_file():
+        with local_path.open("r", encoding="utf-8") as fh:
+            parsed = json.load(fh)
+            if isinstance(parsed, list):
+                trains = parsed
+    response.headers["Cache-Control"] = (
+        "public, max-age=3600, s-maxage=21600, stale-while-revalidate=3600"
+    )
+    response.headers["CDN-Cache-Control"] = (
+        "public, s-maxage=21600, stale-while-revalidate=3600"
+    )
+    return {
+        "hash": sync_broker.local_timetable_hash,
+        "count": len(trains),
+        "trains": trains,
+    }
+
+
 @router.post("/schedule-update")
 async def publish_schedule_update(
     body: ScheduleUpdateRequest,

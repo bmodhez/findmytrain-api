@@ -910,7 +910,17 @@ async def test_realtime_sync_etag_sse_stream_and_schedule_update() -> None:
             assert "If-None-Match" in sync1.headers.get("vary", "")
             body1 = sync1.json()
             assert body1["update"] is False
+            assert body1["local_timetable_hash"]
             base_seq = body1["seq"]
+
+            local_tt = await client.get("/api/data/local-timetable")
+            assert local_tt.status_code == 200
+            local_tt_body = local_tt.json()
+            assert local_tt_body["hash"] == body1["local_timetable_hash"]
+            assert local_tt_body["count"] > 1000
+            t93038 = next(t for t in local_tt_body["trains"] if t["train_no"] == "93038")
+            assert t93038["stop_times"]["Virar"] == "21:00"
+            assert t93038["stop_arrivals"]["Virar"] == "20:59"
 
             sync_304 = await client.get(
                 "/api/data/sync",
