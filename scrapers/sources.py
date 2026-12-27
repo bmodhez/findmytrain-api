@@ -14,7 +14,7 @@ from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
 from bs4 import BeautifulSoup
 
-from services.http_pool import build_browser_headers, get_http_client
+from services.http_pool import build_browser_headers, get_http_client, schedule_http_pool_reset
 from services.source_health import source_health
 from services.station_resolver import (
     resolve_station,
@@ -2134,6 +2134,9 @@ async def _run_source(
                 error=err_txt,
             )
         except Exception as exc:
+            if isinstance(exc, httpx.TransportError):
+                schedule_http_pool_reset()
+                client = get_http_client()
             if attempt + 1 < attempts:
                 continue
             lat_ms = round((time.perf_counter() - t0) * 1000.0, 2)
@@ -2624,6 +2627,9 @@ async def fetch_live_raced(
             train_no,
             "; ".join(probe_errors),
         )
+        timeout_count = sum(1 for e in probe_errors if "Timeout" in e or "WriteError" in e)
+        if timeout_count >= 2:
+            schedule_http_pool_reset()
         # Classify network / rate-limit / not-found failure explicitly onto static schedule
         has_rate_limit = any(c in (429, 403) for c in probe_status_codes) or any(
             "429" in e or "HTTP 403" in e for e in probe_errors

@@ -4032,6 +4032,27 @@ async def _async_val(val):
     return val
 
 
+def test_http_pool_uses_http11_and_self_heals_on_wedged_transport():
+    import asyncio
+    from services import http_pool
+
+    async def _run():
+        await http_pool.close_http_client()
+        try:
+            c1 = http_pool.get_http_client()
+            c2 = http_pool.get_http_client()
+            assert c1 is c2
+            # HTTP/2 multiplexed single-socket hangs must be disabled
+            assert c1._transport._pool._http2 is False
+            assert http_pool.schedule_http_pool_reset(force=True) is True
+            c3 = http_pool.get_http_client()
+            assert c3 is not c1
+        finally:
+            await http_pool.close_http_client()
+
+    asyncio.run(_run())
+
+
 
 
 

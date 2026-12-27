@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import random
+import time
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -22,6 +23,8 @@ _DEFAULT_USER_AGENTS: List[str] = [
 _user_agents: List[str] = []
 _client: Optional[httpx.AsyncClient] = None
 _client_loop_id: Optional[int] = None
+_last_reset_mono: float = 0.0
+_RESET_COOLDOWN_SEC: float = 10.0
 
 
 def _load_user_agents() -> List[str]:
@@ -60,7 +63,7 @@ def build_browser_headers(*, referer: Optional[str] = None, accept_json: bool = 
 
 
 def get_http_client() -> httpx.AsyncClient:
-    """Return a live HTTP/2 AsyncClient bound to the current running event loop."""
+    """Return a live HTTP/1.1 AsyncClient bound to the current running event loop."""
     global _client, _client_loop_id
     try:
         cur_loop_id: Optional[int] = id(asyncio.get_running_loop())
@@ -73,17 +76,52 @@ def get_http_client() -> httpx.AsyncClient:
         or (cur_loop_id is not None and _client_loop_id != cur_loop_id)
     ):
         _client = httpx.AsyncClient(
-            http2=True,
+            http2=False,
             timeout=httpx.Timeout(6.5, connect=3.5),
-            limits=httpx.Limits(max_connections=100, max_keepalive_connections=20),
+            limits=httpx.Limits(
+                max_connections=80,
+                max_keepalive_connections=16,
+                keepalive_expiry=10.0,
+            ),
             follow_redirects=True,
         )
         _client_loop_id = cur_loop_id
     return _client
 
 
+def schedule_http_pool_reset(*, force: bool = False) -> bool:
+    """Swap out a wedged AsyncClient immediately and close the old pool asynchronously."""
+    global _client, _client_loop_id, _last_reset_mono
+    now = time.monotonic()
+    if not force and (now - _last_reset_mono) < _RESET_COOLDOWN_SEC:
+        return False
+
+    old = _client
+    if old is None:
+        return False
+
+    _last_reset_mono = now
+    _client = None
+    _client_loop_id = None
+
+    if not old.is_closed:
+        try:
+            loop = asyncio.get_running_loop()
+            loop.create_task(_quiet_close(old))
+        except RuntimeError:
+            pass
+    return True
+
+
+async def _quiet_close(client: httpx.AsyncClient) -> None:
+    try:
+        await client.aclose()
+    except Exception:
+        pass
+
+
 async def close_http_client() -> None:
-    """Gracefully close the shared HTTP/2 connection pool on shutdown."""
+    """Gracefully close the shared connection pool on shutdown."""
     global _client, _client_loop_id
     if _client is not None and not _client.is_closed:
         try:
