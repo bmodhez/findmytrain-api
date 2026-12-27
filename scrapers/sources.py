@@ -1509,6 +1509,20 @@ def _parse_railyatri_or_next_data(html: str, train_no: str) -> Optional[Dict[str
         if not prev_list and not up_list and not cur_code:
             msg_combo = f"{lts.get('message') or ''} {lts.get('new_message') or ''}".strip()
             msg_low = msg_combo.lower()
+            if lts.get("is_cancelled") is True or "cancel" in msg_low:
+                return _enrich_payload(
+                    train_no=train_no,
+                    train_name=train_name,
+                    delay_text="Cancelled",
+                    stops=ttd_stops if len(ttd_stops) >= 2 else ((store.build_static_status(train_no) or {}).get("stops") or []),
+                    current_station=None,
+                    source_name="railyatri",
+                    live_available=False,
+                    live_status_reason="cancelled",
+                    journey_date=journey_date,
+                    last_updated="",
+                    status_message=str(lts.get("new_message") or lts.get("message") or "Train service cancelled").strip(),
+                )
             if lts.get("success") is False:
                 reason = (
                     "train_not_supported"
