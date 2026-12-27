@@ -173,6 +173,32 @@ async def get_local_timetable(response: Response) -> Dict[str, Any]:
     }
 
 
+@router.get("/local-fares")
+async def get_local_fares(response: Response) -> Dict[str, Any]:
+    """Return latest Mumbai Suburban fare & pass chart JSON for OTA sync."""
+    from pathlib import Path
+    import json
+
+    sync_broker.check_disk_changes()
+    fares_path = Path(__file__).resolve().parent.parent / "data" / "local_fares.json"
+    fares_data: Dict[str, Any] = {}
+    if fares_path.is_file():
+        with fares_path.open("r", encoding="utf-8") as fh:
+            parsed = json.load(fh)
+            if isinstance(parsed, dict):
+                fares_data = parsed
+    response.headers["Cache-Control"] = (
+        "public, max-age=3600, s-maxage=21600, stale-while-revalidate=3600"
+    )
+    response.headers["CDN-Cache-Control"] = (
+        "public, s-maxage=21600, stale-while-revalidate=3600"
+    )
+    return {
+        "hash": sync_broker.local_fares_hash,
+        "data": fares_data,
+    }
+
+
 @router.post("/schedule-update")
 async def publish_schedule_update(
     body: ScheduleUpdateRequest,

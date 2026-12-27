@@ -4090,6 +4090,47 @@ def test_local_board_does_not_cache_transient_failed_trains_and_fast_board_delay
     assert len(stations_router._BOARD_CACHE) == 0
 
 
+def test_data_sync_exposes_local_fares_hash_and_ota_endpoint():
+    from fastapi.testclient import TestClient
+    from main import app
+
+    client = TestClient(app)
+    sync_resp = client.get("/api/data/sync")
+    assert sync_resp.status_code == 200
+    sync_body = sync_resp.json()
+    assert sync_body.get("local_fares_hash")
+
+    fares_resp = client.get("/api/data/local-fares")
+    assert fares_resp.status_code == 200
+    fares_body = fares_resp.json()
+    assert fares_body["hash"] == sync_body["local_fares_hash"]
+    slabs = fares_body["data"]["slabs"]
+    slab_71 = next(s for s in slabs if s["minKm"] == 71 and s["maxKm"] == 75)
+    assert slab_71["secondClass"] == {
+        "single": 20,
+        "monthly": 400,
+        "quarterly": 1095,
+        "halfYearly": 2190,
+        "yearly": 4375,
+    }
+    assert slab_71["firstClass"] == {
+        "single": 115,
+        "monthly": 1360,
+        "quarterly": 3705,
+        "halfYearly": 7400,
+        "yearly": 14800,
+    }
+    assert slab_71["acLocal"] == {
+        "single": 125,
+        "weekly": 1310,
+        "fortnightly": 1920,
+        "monthly": 2520,
+        "quarterly": 6835,
+        "halfYearly": 13665,
+        "yearly": 27330,
+    }
+
+
 
 
 

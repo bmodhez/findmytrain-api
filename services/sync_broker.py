@@ -15,6 +15,7 @@ _WATCHED_DATA_FILES = (
     "express_schedules.json",
     "express_index.json",
     "local_timetable.json",
+    "local_fares.json",
     "station_codes.json",
     "popular_trains.json",
 )
@@ -35,16 +36,21 @@ class SyncBroker:
         self.active_date: str = datetime.now(_IST).strftime("%Y-%m-%d")
         self.updated_at: str = datetime.now(_IST).isoformat()
         self._base_disk_fingerprint: str = self._compute_disk_fingerprint()
-        self.local_timetable_hash: str = self._compute_local_timetable_hash()
+        self.local_timetable_hash: str = self._compute_file_hash("local_timetable.json")
+        self.local_fares_hash: str = self._compute_file_hash("local_fares.json")
         self._waiters: set[asyncio.Event] = set()
 
     @staticmethod
-    def _compute_local_timetable_hash() -> str:
-        p = _DATA_DIR / "local_timetable.json"
+    def _compute_file_hash(filename: str) -> str:
+        p = _DATA_DIR / filename
         try:
             return hashlib.sha1(p.read_bytes()).hexdigest()[:10]
         except OSError:
             return ""
+
+    @staticmethod
+    def _compute_local_timetable_hash() -> str:
+        return SyncBroker._compute_file_hash("local_timetable.json")
 
     @staticmethod
     def _compute_disk_fingerprint() -> str:
@@ -63,7 +69,8 @@ class SyncBroker:
         current = self._compute_disk_fingerprint()
         if current != self._base_disk_fingerprint:
             self._base_disk_fingerprint = current
-            self.local_timetable_hash = self._compute_local_timetable_hash()
+            self.local_timetable_hash = self._compute_file_hash("local_timetable.json")
+            self.local_fares_hash = self._compute_file_hash("local_fares.json")
             suffix = current[:6]
             base = self.schedules_version.split("+")[0]
             self.bump("schedules", schedule_version=f"{base}+{suffix}")
@@ -119,7 +126,7 @@ class SyncBroker:
     def etag(self) -> str:
         return (
             f'"{self.seq}:{self.schedules_version}:{self.local_timetable_hash}:'
-            f'{self.alerts_rev}:{self.platforms_rev}:{self.stations_rev}"'
+            f'{self.local_fares_hash}:{self.alerts_rev}:{self.platforms_rev}:{self.stations_rev}"'
         )
 
     def snapshot(self, client_version: Optional[str] = None) -> Dict[str, Any]:
@@ -135,6 +142,7 @@ class SyncBroker:
             "latest_version": latest,
             "schedules_version": latest,
             "local_timetable_hash": self.local_timetable_hash,
+            "local_fares_hash": self.local_fares_hash,
             "alerts_rev": self.alerts_rev,
             "platforms_rev": self.platforms_rev,
             "stations_rev": self.stations_rev,

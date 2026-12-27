@@ -1,0 +1,1296 @@
+{
+  "version": "1.2.0",
+  "source": "Indian Railways UTS Mumbai Suburban Fare Chart (MUTP-inclusive)",
+  "slabs": [
+    {
+      "minKm": 1,
+      "maxKm": 5,
+      "secondClass": {
+        "single": 5,
+        "monthly": 100,
+        "quarterly": 270,
+        "halfYearly": 540,
+        "yearly": 1080
+      },
+      "firstClass": {
+        "single": 25,
+        "monthly": 345,
+        "quarterly": 935,
+        "halfYearly": 1870,
+        "yearly": 3740
+      },
+      "acLocal": {
+        "single": 35,
+        "weekly": 320,
+        "fortnightly": 465,
+        "monthly": 620,
+        "quarterly": 1675,
+        "halfYearly": 3350,
+        "yearly": 6700
+      }
+    },
+    {
+      "minKm": 6,
+      "maxKm": 10,
+      "secondClass": {
+        "single": 5,
+        "monthly": 100,
+        "quarterly": 270,
+        "halfYearly": 540,
+        "yearly": 1080
+      },
+      "firstClass": {
+        "single": 25,
+        "monthly": 345,
+        "quarterly": 935,
+        "halfYearly": 1870,
+        "yearly": 3740
+      },
+      "acLocal": {
+        "single": 35,
+        "weekly": 320,
+        "fortnightly": 465,
+        "monthly": 620,
+        "quarterly": 1675,
+        "halfYearly": 3350,
+        "yearly": 6700
+      }
+    },
+    {
+      "minKm": 11,
+      "maxKm": 15,
+      "secondClass": {
+        "single": 10,
+        "monthly": 130,
+        "quarterly": 360,
+        "halfYearly": 720,
+        "yearly": 1440
+      },
+      "firstClass": {
+        "single": 40,
+        "monthly": 490,
+        "quarterly": 1330,
+        "halfYearly": 2660,
+        "yearly": 5320
+      },
+      "acLocal": {
+        "single": 50,
+        "weekly": 475,
+        "fortnightly": 680,
+        "monthly": 885,
+        "quarterly": 2405,
+        "halfYearly": 4810,
+        "yearly": 9620
+      }
+    },
+    {
+      "minKm": 16,
+      "maxKm": 20,
+      "secondClass": {
+        "single": 10,
+        "monthly": 130,
+        "quarterly": 360,
+        "halfYearly": 720,
+        "yearly": 1440
+      },
+      "firstClass": {
+        "single": 60,
+        "monthly": 570,
+        "quarterly": 1545,
+        "halfYearly": 3090,
+        "yearly": 6180
+      },
+      "acLocal": {
+        "single": 70,
+        "weekly": 695,
+        "fortnightly": 1010,
+        "monthly": 1325,
+        "quarterly": 3595,
+        "halfYearly": 7190,
+        "yearly": 14380
+      }
+    },
+    {
+      "minKm": 21,
+      "maxKm": 25,
+      "secondClass": {
+        "single": 10,
+        "monthly": 215,
+        "quarterly": 590,
+        "halfYearly": 1180,
+        "yearly": 2360
+      },
+      "firstClass": {
+        "single": 60,
+        "monthly": 660,
+        "quarterly": 1790,
+        "halfYearly": 3580,
+        "yearly": 7160
+      },
+      "acLocal": {
+        "single": 70,
+        "weekly": 700,
+        "fortnightly": 1015,
+        "monthly": 1335,
+        "quarterly": 3620,
+        "halfYearly": 7240,
+        "yearly": 14480
+      }
+    },
+    {
+      "minKm": 26,
+      "maxKm": 30,
+      "secondClass": {
+        "single": 10,
+        "monthly": 215,
+        "quarterly": 590,
+        "halfYearly": 1180,
+        "yearly": 2360
+      },
+      "firstClass": {
+        "single": 85,
+        "monthly": 670,
+        "quarterly": 1820,
+        "halfYearly": 3640,
+        "yearly": 7280
+      },
+      "acLocal": {
+        "single": 95,
+        "weekly": 915,
+        "fortnightly": 1340,
+        "monthly": 1765,
+        "quarterly": 4785,
+        "halfYearly": 9565,
+        "yearly": 19130
+      }
+    },
+    {
+      "minKm": 31,
+      "maxKm": 35,
+      "secondClass": {
+        "single": 15,
+        "monthly": 215,
+        "quarterly": 590,
+        "halfYearly": 1180,
+        "yearly": 2360
+      },
+      "firstClass": {
+        "single": 85,
+        "monthly": 755,
+        "quarterly": 2050,
+        "halfYearly": 4100,
+        "yearly": 8200
+      },
+      "acLocal": {
+        "single": 95,
+        "weekly": 920,
+        "fortnightly": 1345,
+        "monthly": 1775,
+        "quarterly": 4815,
+        "halfYearly": 9630,
+        "yearly": 19260
+      }
+    },
+    {
+      "minKm": 36,
+      "maxKm": 40,
+      "secondClass": {
+        "single": 15,
+        "monthly": 215,
+        "quarterly": 590,
+        "halfYearly": 1180,
+        "yearly": 2360
+      },
+      "firstClass": {
+        "single": 90,
+        "monthly": 825,
+        "quarterly": 2240,
+        "halfYearly": 4480,
+        "yearly": 8960
+      },
+      "acLocal": {
+        "single": 100,
+        "weekly": 965,
+        "fortnightly": 1420,
+        "monthly": 1870,
+        "quarterly": 5070,
+        "halfYearly": 10140,
+        "yearly": 20280
+      }
+    },
+    {
+      "minKm": 41,
+      "maxKm": 45,
+      "secondClass": {
+        "single": 15,
+        "monthly": 215,
+        "quarterly": 590,
+        "halfYearly": 1180,
+        "yearly": 2360
+      },
+      "firstClass": {
+        "single": 90,
+        "monthly": 910,
+        "quarterly": 2470,
+        "halfYearly": 4940,
+        "yearly": 9880
+      },
+      "acLocal": {
+        "single": 100,
+        "weekly": 970,
+        "fortnightly": 1425,
+        "monthly": 1880,
+        "quarterly": 5095,
+        "halfYearly": 10190,
+        "yearly": 20380
+      }
+    },
+    {
+      "minKm": 46,
+      "maxKm": 50,
+      "secondClass": {
+        "single": 15,
+        "monthly": 300,
+        "quarterly": 820,
+        "halfYearly": 1640,
+        "yearly": 3280
+      },
+      "firstClass": {
+        "single": 95,
+        "monthly": 990,
+        "quarterly": 2685,
+        "halfYearly": 5370,
+        "yearly": 10740
+      },
+      "acLocal": {
+        "single": 105,
+        "weekly": 1055,
+        "fortnightly": 1555,
+        "monthly": 2050,
+        "quarterly": 5550,
+        "halfYearly": 11100,
+        "yearly": 22200
+      }
+    },
+    {
+      "minKm": 51,
+      "maxKm": 55,
+      "secondClass": {
+        "single": 15,
+        "monthly": 315,
+        "quarterly": 865,
+        "halfYearly": 1730,
+        "yearly": 3460
+      },
+      "firstClass": {
+        "single": 100,
+        "monthly": 1105,
+        "quarterly": 2995,
+        "halfYearly": 5990,
+        "yearly": 11980
+      },
+      "acLocal": {
+        "single": 105,
+        "weekly": 1110,
+        "fortnightly": 1630,
+        "monthly": 2135,
+        "quarterly": 5785,
+        "halfYearly": 11570,
+        "yearly": 23140
+      }
+    },
+    {
+      "minKm": 56,
+      "maxKm": 60,
+      "secondClass": {
+        "single": 20,
+        "monthly": 315,
+        "quarterly": 865,
+        "halfYearly": 1730,
+        "yearly": 3460
+      },
+      "firstClass": {
+        "single": 100,
+        "monthly": 1185,
+        "quarterly": 3215,
+        "halfYearly": 6430,
+        "yearly": 12860
+      },
+      "acLocal": {
+        "single": 115,
+        "weekly": 1145,
+        "fortnightly": 1685,
+        "monthly": 2205,
+        "quarterly": 5985,
+        "halfYearly": 11970,
+        "yearly": 23940
+      }
+    },
+    {
+      "minKm": 61,
+      "maxKm": 65,
+      "secondClass": {
+        "single": 20,
+        "monthly": 315,
+        "quarterly": 865,
+        "halfYearly": 1730,
+        "yearly": 3460
+      },
+      "firstClass": {
+        "single": 105,
+        "monthly": 1185,
+        "quarterly": 3215,
+        "halfYearly": 6430,
+        "yearly": 12860
+      },
+      "acLocal": {
+        "single": 115,
+        "weekly": 1145,
+        "fortnightly": 1685,
+        "monthly": 2205,
+        "quarterly": 5985,
+        "halfYearly": 11970,
+        "yearly": 23940
+      }
+    },
+    {
+      "minKm": 66,
+      "maxKm": 70,
+      "secondClass": {
+        "single": 20,
+        "monthly": 315,
+        "quarterly": 865,
+        "halfYearly": 1730,
+        "yearly": 3460
+      },
+      "firstClass": {
+        "single": 105,
+        "monthly": 1280,
+        "quarterly": 3470,
+        "halfYearly": 6940,
+        "yearly": 13880
+      },
+      "acLocal": {
+        "single": 120,
+        "weekly": 1235,
+        "fortnightly": 1820,
+        "monthly": 2385,
+        "quarterly": 6465,
+        "halfYearly": 12930,
+        "yearly": 25860
+      }
+    },
+    {
+      "minKm": 71,
+      "maxKm": 75,
+      "secondClass": {
+        "single": 20,
+        "monthly": 400,
+        "quarterly": 1095,
+        "halfYearly": 2190,
+        "yearly": 4375
+      },
+      "firstClass": {
+        "single": 115,
+        "monthly": 1360,
+        "quarterly": 3705,
+        "halfYearly": 7400,
+        "yearly": 14800
+      },
+      "acLocal": {
+        "single": 125,
+        "weekly": 1310,
+        "fortnightly": 1920,
+        "monthly": 2520,
+        "quarterly": 6835,
+        "halfYearly": 13665,
+        "yearly": 27330
+      }
+    },
+    {
+      "minKm": 76,
+      "maxKm": 80,
+      "secondClass": {
+        "single": 25,
+        "monthly": 400,
+        "quarterly": 1095,
+        "halfYearly": 2190,
+        "yearly": 4380
+      },
+      "firstClass": {
+        "single": 120,
+        "monthly": 1440,
+        "quarterly": 3905,
+        "halfYearly": 7810,
+        "yearly": 15620
+      },
+      "acLocal": {
+        "single": 125,
+        "weekly": 1400,
+        "fortnightly": 2065,
+        "monthly": 2710,
+        "quarterly": 7345,
+        "halfYearly": 14690,
+        "yearly": 29380
+      }
+    },
+    {
+      "minKm": 81,
+      "maxKm": 90,
+      "secondClass": {
+        "single": 25,
+        "monthly": 400,
+        "quarterly": 1095,
+        "halfYearly": 2190,
+        "yearly": 4380
+      },
+      "firstClass": {
+        "single": 125,
+        "monthly": 1525,
+        "quarterly": 4135,
+        "halfYearly": 8270,
+        "yearly": 16540
+      },
+      "acLocal": {
+        "single": 140,
+        "weekly": 1410,
+        "fortnightly": 2080,
+        "monthly": 2730,
+        "quarterly": 7400,
+        "halfYearly": 14800,
+        "yearly": 29600
+      }
+    },
+    {
+      "minKm": 91,
+      "maxKm": 100,
+      "secondClass": {
+        "single": 30,
+        "monthly": 400,
+        "quarterly": 1095,
+        "halfYearly": 2190,
+        "yearly": 4380
+      },
+      "firstClass": {
+        "single": 135,
+        "monthly": 1615,
+        "quarterly": 4380,
+        "halfYearly": 8760,
+        "yearly": 17520
+      },
+      "acLocal": {
+        "single": 145,
+        "weekly": 1545,
+        "fortnightly": 2275,
+        "monthly": 2995,
+        "quarterly": 8120,
+        "halfYearly": 16240,
+        "yearly": 32480
+      }
+    },
+    {
+      "minKm": 101,
+      "maxKm": 125,
+      "secondClass": {
+        "single": 35,
+        "monthly": 500,
+        "quarterly": 1365,
+        "halfYearly": 2730,
+        "yearly": 5460
+      },
+      "firstClass": {
+        "single": 150,
+        "monthly": 1905,
+        "quarterly": 5165,
+        "halfYearly": 10330,
+        "yearly": 20660
+      },
+      "acLocal": {
+        "single": 165,
+        "weekly": 1665,
+        "fortnightly": 2455,
+        "monthly": 3235,
+        "quarterly": 8770,
+        "halfYearly": 17540,
+        "yearly": 35080
+      }
+    },
+    {
+      "minKm": 126,
+      "maxKm": 999,
+      "secondClass": {
+        "single": 35,
+        "monthly": 585,
+        "quarterly": 1595,
+        "halfYearly": 3190,
+        "yearly": 6380
+      },
+      "firstClass": {
+        "single": 165,
+        "monthly": 1995,
+        "quarterly": 5410,
+        "halfYearly": 10820,
+        "yearly": 21640
+      },
+      "acLocal": {
+        "single": 180,
+        "weekly": 1835,
+        "fortnightly": 2710,
+        "monthly": 3575,
+        "quarterly": 9690,
+        "halfYearly": 19380,
+        "yearly": 38760
+      }
+    }
+  ],
+  "corridors": [
+    {
+      "id": "western",
+      "label": "Western Line",
+      "stations": [
+        {
+          "name": "Churchgate",
+          "km": 0
+        },
+        {
+          "name": "Marine Lines",
+          "km": 1
+        },
+        {
+          "name": "Charni Road",
+          "km": 2
+        },
+        {
+          "name": "Grant Road",
+          "km": 3
+        },
+        {
+          "name": "Mumbai Central",
+          "km": 4
+        },
+        {
+          "name": "Mahalakshmi",
+          "km": 6
+        },
+        {
+          "name": "Lower Parel",
+          "km": 8
+        },
+        {
+          "name": "Prabhadevi",
+          "km": 9
+        },
+        {
+          "name": "Dadar",
+          "km": 10
+        },
+        {
+          "name": "Matunga Road",
+          "km": 11
+        },
+        {
+          "name": "Mahim",
+          "km": 13
+        },
+        {
+          "name": "Bandra",
+          "km": 14
+        },
+        {
+          "name": "Khar Road",
+          "km": 16
+        },
+        {
+          "name": "Santacruz",
+          "km": 18
+        },
+        {
+          "name": "Vile Parle",
+          "km": 20
+        },
+        {
+          "name": "Andheri",
+          "km": 22
+        },
+        {
+          "name": "Jogeshwari",
+          "km": 24
+        },
+        {
+          "name": "Ram Mandir",
+          "km": 25
+        },
+        {
+          "name": "Goregaon",
+          "km": 27
+        },
+        {
+          "name": "Malad",
+          "km": 29
+        },
+        {
+          "name": "Kandivali",
+          "km": 31
+        },
+        {
+          "name": "Borivali",
+          "km": 34
+        },
+        {
+          "name": "Dahisar",
+          "km": 36
+        },
+        {
+          "name": "Mira Road",
+          "km": 40
+        },
+        {
+          "name": "Bhayandar",
+          "km": 43
+        },
+        {
+          "name": "Naigaon",
+          "km": 48
+        },
+        {
+          "name": "Vasai Road",
+          "km": 52
+        },
+        {
+          "name": "Nalla Sopara",
+          "km": 56
+        },
+        {
+          "name": "Virar",
+          "km": 60
+        },
+        {
+          "name": "Vaitarna",
+          "km": 68
+        },
+        {
+          "name": "Saphale",
+          "km": 76
+        },
+        {
+          "name": "Kelva Road",
+          "km": 83
+        },
+        {
+          "name": "Palghar",
+          "km": 90
+        },
+        {
+          "name": "Umroli",
+          "km": 96
+        },
+        {
+          "name": "Boisar",
+          "km": 101
+        },
+        {
+          "name": "Vangaon",
+          "km": 110
+        },
+        {
+          "name": "Dahanu Road",
+          "km": 122
+        }
+      ]
+    },
+    {
+      "id": "central_main",
+      "label": "Central Line",
+      "stations": [
+        {
+          "name": "CSMT",
+          "km": 0
+        },
+        {
+          "name": "Masjid",
+          "km": 1
+        },
+        {
+          "name": "Sandhurst Road",
+          "km": 2
+        },
+        {
+          "name": "Byculla",
+          "km": 4
+        },
+        {
+          "name": "Chinchpokli",
+          "km": 5
+        },
+        {
+          "name": "Currey Road",
+          "km": 6
+        },
+        {
+          "name": "Parel",
+          "km": 8
+        },
+        {
+          "name": "Dadar",
+          "km": 9
+        },
+        {
+          "name": "Matunga",
+          "km": 11
+        },
+        {
+          "name": "Sion",
+          "km": 13
+        },
+        {
+          "name": "Kurla",
+          "km": 15
+        },
+        {
+          "name": "Vidyavihar",
+          "km": 17
+        },
+        {
+          "name": "Ghatkopar",
+          "km": 19
+        },
+        {
+          "name": "Vikhroli",
+          "km": 22
+        },
+        {
+          "name": "Kanjur Marg",
+          "km": 24
+        },
+        {
+          "name": "Bhandup",
+          "km": 26
+        },
+        {
+          "name": "Nahur",
+          "km": 28
+        },
+        {
+          "name": "Mulund",
+          "km": 30
+        },
+        {
+          "name": "Thane",
+          "km": 33
+        },
+        {
+          "name": "Kalva",
+          "km": 36
+        },
+        {
+          "name": "Mumbra",
+          "km": 40
+        },
+        {
+          "name": "Diva",
+          "km": 43
+        },
+        {
+          "name": "Kopar",
+          "km": 46
+        },
+        {
+          "name": "Dombivli",
+          "km": 48
+        },
+        {
+          "name": "Thakurli",
+          "km": 50
+        },
+        {
+          "name": "Kalyan",
+          "km": 54
+        },
+        {
+          "name": "Shahad",
+          "km": 57
+        },
+        {
+          "name": "Ambivli",
+          "km": 60
+        },
+        {
+          "name": "Titwala",
+          "km": 65
+        },
+        {
+          "name": "Khadavli",
+          "km": 72
+        },
+        {
+          "name": "Vasind",
+          "km": 80
+        },
+        {
+          "name": "Asangaon",
+          "km": 87
+        },
+        {
+          "name": "Atgaon",
+          "km": 97
+        },
+        {
+          "name": "Thansit",
+          "km": 104
+        },
+        {
+          "name": "Khardi",
+          "km": 110
+        },
+        {
+          "name": "Umbermali",
+          "km": 115
+        },
+        {
+          "name": "Kasara",
+          "km": 121
+        }
+      ]
+    },
+    {
+      "id": "central_se",
+      "label": "Central Line (Karjat/Khopoli)",
+      "stations": [
+        {
+          "name": "Kalyan",
+          "km": 54
+        },
+        {
+          "name": "Vithalwadi",
+          "km": 56
+        },
+        {
+          "name": "Ulhasnagar",
+          "km": 58
+        },
+        {
+          "name": "Ambarnath",
+          "km": 60
+        },
+        {
+          "name": "Badlapur",
+          "km": 68
+        },
+        {
+          "name": "Vangni",
+          "km": 78
+        },
+        {
+          "name": "Shelu",
+          "km": 83
+        },
+        {
+          "name": "Neral",
+          "km": 87
+        },
+        {
+          "name": "Bhivpuri Road",
+          "km": 93
+        },
+        {
+          "name": "Karjat",
+          "km": 100
+        },
+        {
+          "name": "Palasdari",
+          "km": 104
+        },
+        {
+          "name": "Kelavli",
+          "km": 108
+        },
+        {
+          "name": "Dolavali",
+          "km": 110
+        },
+        {
+          "name": "Lowjee",
+          "km": 112
+        },
+        {
+          "name": "Khopoli",
+          "km": 115
+        }
+      ]
+    },
+    {
+      "id": "harbour_panvel",
+      "label": "Harbour Line",
+      "stations": [
+        {
+          "name": "CSMT",
+          "km": 0
+        },
+        {
+          "name": "Masjid",
+          "km": 1
+        },
+        {
+          "name": "Sandhurst Road",
+          "km": 2
+        },
+        {
+          "name": "Dockyard Road",
+          "km": 4
+        },
+        {
+          "name": "Reay Road",
+          "km": 5
+        },
+        {
+          "name": "Cotton Green",
+          "km": 6
+        },
+        {
+          "name": "Sewri",
+          "km": 7
+        },
+        {
+          "name": "Vadala Road",
+          "km": 9
+        },
+        {
+          "name": "GTB Nagar",
+          "km": 11
+        },
+        {
+          "name": "Chunabhatti",
+          "km": 13
+        },
+        {
+          "name": "Kurla",
+          "km": 15
+        },
+        {
+          "name": "Tilak Nagar",
+          "km": 16
+        },
+        {
+          "name": "Chembur",
+          "km": 18
+        },
+        {
+          "name": "Govandi",
+          "km": 20
+        },
+        {
+          "name": "Mankhurd",
+          "km": 22
+        },
+        {
+          "name": "Vashi",
+          "km": 29
+        },
+        {
+          "name": "Sanpada",
+          "km": 31
+        },
+        {
+          "name": "Juinagar",
+          "km": 33
+        },
+        {
+          "name": "Nerul",
+          "km": 36
+        },
+        {
+          "name": "Seawoods Darave",
+          "km": 38
+        },
+        {
+          "name": "CBD Belapur",
+          "km": 40
+        },
+        {
+          "name": "Kharghar",
+          "km": 43
+        },
+        {
+          "name": "Mansarovar",
+          "km": 45
+        },
+        {
+          "name": "Khandeshwar",
+          "km": 47
+        },
+        {
+          "name": "Panvel",
+          "km": 49
+        }
+      ]
+    },
+    {
+      "id": "harbour_western",
+      "label": "Harbour Line (Western Branch)",
+      "stations": [
+        {
+          "name": "Vadala Road",
+          "km": 9
+        },
+        {
+          "name": "King's Circle",
+          "km": 10
+        },
+        {
+          "name": "Mahim",
+          "km": 12
+        },
+        {
+          "name": "Bandra",
+          "km": 14
+        },
+        {
+          "name": "Khar Road",
+          "km": 16
+        },
+        {
+          "name": "Santacruz",
+          "km": 18
+        },
+        {
+          "name": "Vile Parle",
+          "km": 20
+        },
+        {
+          "name": "Andheri",
+          "km": 22
+        },
+        {
+          "name": "Jogeshwari",
+          "km": 24
+        },
+        {
+          "name": "Ram Mandir",
+          "km": 25
+        },
+        {
+          "name": "Goregaon",
+          "km": 27
+        }
+      ]
+    },
+    {
+      "id": "trans_harbour_vashi",
+      "label": "Trans-Harbour Line",
+      "stations": [
+        {
+          "name": "Thane",
+          "km": 0
+        },
+        {
+          "name": "Digha Gaon",
+          "km": 2
+        },
+        {
+          "name": "Airoli",
+          "km": 5
+        },
+        {
+          "name": "Rabale",
+          "km": 7
+        },
+        {
+          "name": "Ghansoli",
+          "km": 9
+        },
+        {
+          "name": "Kopar Khairane",
+          "km": 11
+        },
+        {
+          "name": "Turbhe",
+          "km": 14
+        },
+        {
+          "name": "Sanpada",
+          "km": 15
+        },
+        {
+          "name": "Vashi",
+          "km": 17
+        }
+      ]
+    },
+    {
+      "id": "trans_harbour_nerul",
+      "label": "Trans-Harbour Line",
+      "stations": [
+        {
+          "name": "Turbhe",
+          "km": 14
+        },
+        {
+          "name": "Juinagar",
+          "km": 16
+        },
+        {
+          "name": "Nerul",
+          "km": 18
+        }
+      ]
+    },
+    {
+      "id": "uran_nerul",
+      "label": "Uran Line",
+      "stations": [
+        {
+          "name": "Nerul",
+          "km": 0
+        },
+        {
+          "name": "Seawoods Darave",
+          "km": 2
+        },
+        {
+          "name": "Targhar",
+          "km": 5
+        },
+        {
+          "name": "Bamandongri",
+          "km": 8
+        },
+        {
+          "name": "Kharkopar",
+          "km": 11
+        },
+        {
+          "name": "Gavhan",
+          "km": 14
+        },
+        {
+          "name": "Shemtikhar",
+          "km": 17
+        },
+        {
+          "name": "Nava Sheva",
+          "km": 20
+        },
+        {
+          "name": "Dronagiri",
+          "km": 23
+        },
+        {
+          "name": "Uran",
+          "km": 27
+        }
+      ]
+    },
+    {
+      "id": "uran_belapur",
+      "label": "Uran Line",
+      "stations": [
+        {
+          "name": "CBD Belapur",
+          "km": 0
+        },
+        {
+          "name": "Targhar",
+          "km": 4
+        }
+      ]
+    },
+    {
+      "id": "vasai_diva_panvel_roha",
+      "label": "Vasai–Diva–Panvel–Roha Line",
+      "stations": [
+        {
+          "name": "Vasai Road",
+          "km": 0
+        },
+        {
+          "name": "Juchandra",
+          "km": 5
+        },
+        {
+          "name": "Kaman Road",
+          "km": 10
+        },
+        {
+          "name": "Kharbao",
+          "km": 17
+        },
+        {
+          "name": "Bhivandi Road",
+          "km": 24
+        },
+        {
+          "name": "Kopar",
+          "km": 31
+        },
+        {
+          "name": "Diva",
+          "km": 34
+        },
+        {
+          "name": "Dativli Chord Cabin",
+          "km": 38
+        },
+        {
+          "name": "Nilaje",
+          "km": 41
+        },
+        {
+          "name": "Taloja Panchand",
+          "km": 46
+        },
+        {
+          "name": "Navade Road",
+          "km": 50
+        },
+        {
+          "name": "Kalamboli",
+          "km": 54
+        },
+        {
+          "name": "Panvel",
+          "km": 59
+        },
+        {
+          "name": "Somatne",
+          "km": 65
+        },
+        {
+          "name": "Rasayani",
+          "km": 70
+        },
+        {
+          "name": "Apta",
+          "km": 75
+        },
+        {
+          "name": "Jite",
+          "km": 81
+        },
+        {
+          "name": "Hamrapur",
+          "km": 86
+        },
+        {
+          "name": "Pen",
+          "km": 92
+        },
+        {
+          "name": "Kasu",
+          "km": 102
+        },
+        {
+          "name": "Nagothane",
+          "km": 113
+        },
+        {
+          "name": "Nidi",
+          "km": 123
+        },
+        {
+          "name": "Roha",
+          "km": 136
+        }
+      ]
+    }
+  ]
+}
