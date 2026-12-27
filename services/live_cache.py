@@ -527,14 +527,16 @@ class SingleflightLiveCache:
             completed = self.get_completed(key)
             if completed is not None:
                 return completed, True
-            # Check cross-instance shared cache (Upstash Redis / MongoDB) before hitting upstream
+            # Check cross-instance shared cache (Upstash Redis / MongoDB) in parallel before hitting upstream
             if self._shared.backend_name != "memory" or self._shared._has_upstash():
-                l2_done = await self._shared.get_json("done", key)
+                l2_done, l2_live = await asyncio.gather(
+                    self._shared.get_json("done", key),
+                    self._shared.get_json("live", key),
+                )
                 if isinstance(l2_done, dict) and is_completed_journey(l2_done):
                     restored = self.set_completed(key, l2_done)
                     self._cache[key] = restored
                     return restored, True
-                l2_live = await self._shared.get_json("live", key)
                 if isinstance(l2_live, dict) and l2_live.get("liveAvailable"):
                     l2_fresh = True
                     if max_cache_age_seconds is not None:

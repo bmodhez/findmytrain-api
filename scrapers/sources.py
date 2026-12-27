@@ -2013,7 +2013,11 @@ async def _run_source(
                     latency_ms=latency_ms,
                     error=err_txt,
                 )
-            parsed = parser(resp.text, train_no)
+            raw_body = resp.text
+            if len(raw_body) > 15_000:
+                parsed = await asyncio.to_thread(parser, raw_body, train_no)
+            else:
+                parsed = parser(raw_body, train_no)
             if not parsed or not parsed.get("stops"):
                 err_txt = "Parsed 0 stops (unexpected HTML layout or anti-bot challenge)"
                 source_health.record(
@@ -2470,6 +2474,7 @@ async def fetch_live_raced(
     delays = source_health.compute_race_delays(
         is_local=is_local,
         available_sources=[name for name, _ in specs],
+        min_secondary_delay=1.6 if (fast_board and is_local) else 0.0,
     )
     tasks = [
         asyncio.create_task(

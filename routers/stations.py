@@ -405,14 +405,14 @@ async def get_local_station_board(
                     to_probe.append(tn)
 
             if to_probe:
-                sem = asyncio.Semaphore(8)
+                sem = asyncio.Semaphore(4)
 
                 async def _bounded_probe(tn: str) -> Tuple[str, Optional[Dict[str, Any]]]:
                     async with sem:
                         return tn, await _fetch_live_for_board(tn, today_ist)
 
                 tasks = [asyncio.create_task(_bounded_probe(tn)) for tn in to_probe]
-                done, pending = await asyncio.wait(tasks, timeout=4.5)
+                done, pending = await asyncio.wait(tasks, timeout=6.0)
                 for finished in done:
                     if finished.cancelled():
                         continue
@@ -598,7 +598,23 @@ async def get_local_station_board(
             "scheduleVersion": snap.get("schedules_version", "1.0.0"),
             "entries": entries,
         }
-        if not had_probe_timeout:
+        had_transient_failure = any(
+            isinstance(live_by_train.get(tn), dict)
+            and not live_by_train[tn].get("liveAvailable")
+            and str(live_by_train[tn].get("liveStatusReason") or "").lower()
+            in (
+                "provider_temporarily_unavailable",
+                "rate_limited",
+                "timeout",
+                "network_error",
+            )
+            for tn in unique_trains
+        ) or any(
+            tn not in live_by_train
+            and store.check_local_running_day(tn, today_weekday)[0]
+            for tn in unique_trains
+        )
+        if not had_probe_timeout and not had_transient_failure:
             _BOARD_CACHE[cache_key] = payload
             response.headers["Cache-Control"] = "public, max-age=15, s-maxage=20, stale-while-revalidate=30"
             response.headers["CDN-Cache-Control"] = "public, s-maxage=20, stale-while-revalidate=30"

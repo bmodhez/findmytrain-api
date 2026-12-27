@@ -4053,6 +4053,43 @@ def test_http_pool_uses_http11_and_self_heals_on_wedged_transport():
     asyncio.run(_run())
 
 
+def test_local_board_does_not_cache_transient_failed_trains_and_fast_board_delays_html(monkeypatch):
+    from fastapi.testclient import TestClient
+    from main import app
+    from routers import stations as stations_router
+    from services.live_cache import live_cache
+    from services.source_health import source_health
+
+    live_cache.clear()
+    stations_router._BOARD_CACHE.clear()
+    source_health.reset()
+
+    delays = source_health.compute_race_delays(
+        is_local=True,
+        available_sources=["railradar", "railyatri", "confirmtkt_ssr"],
+        min_secondary_delay=1.6,
+    )
+    assert delays["railradar"] == 0.0
+    assert delays["railyatri"] >= 1.6
+    assert delays["confirmtkt_ssr"] >= 1.85
+
+    async def _fail_probe(tn, today_ist):
+        return {
+            "tn": tn,
+            "liveAvailable": False,
+            "liveStatusReason": "provider_temporarily_unavailable",
+            "stops": [],
+        }
+
+    monkeypatch.setattr(stations_router, "_fetch_live_for_board", _fail_probe)
+    client = TestClient(app)
+    resp = client.get("/api/stations/local-board?station=Virar&trains=90364,90382")
+    assert resp.status_code == 200
+    assert "no-store" in (resp.headers.get("cache-control") or "").lower()
+    assert "no-store" in (resp.headers.get("cdn-cache-control") or "").lower()
+    assert len(stations_router._BOARD_CACHE) == 0
+
+
 
 
 

@@ -175,6 +175,7 @@ class SourceHealthTracker:
         *,
         is_local: bool,
         available_sources: Iterable[str],
+        min_secondary_delay: float = 0.0,
     ) -> Dict[str, float]:
         """Compute staggered hedge delays dynamically promoting healthy sources above degraded/down ones."""
         base_order = BASE_PRIORITY_LOCAL if is_local else BASE_PRIORITY_EXPRESS
@@ -196,7 +197,7 @@ class SourceHealthTracker:
         delays: Dict[str, float] = {}
         healthy_pos = 0
         degraded_pos = 0
-        for tier, _, _, src, _ in scored:
+        for idx, (tier, _, _, src, _) in enumerate(scored):
             if tier == 0:
                 delay = healthy_slots[min(healthy_pos, len(healthy_slots) - 1)]
                 healthy_pos += 1
@@ -206,6 +207,8 @@ class SourceHealthTracker:
             else:
                 delay = 1.80 + degraded_pos * 0.25
                 degraded_pos += 1
+            if idx > 0 and min_secondary_delay > 0.0 and delay < min_secondary_delay:
+                delay = min_secondary_delay + (idx - 1) * 0.25
             delays[src] = round(delay, 2)
         return delays
 
