@@ -591,6 +591,8 @@ def _parse_railradar_exceptions(
         raw_msg = str(ex.get("message") or "").strip().strip("[]")
         if ex_type == "CANCELLED":
             has_full_cancel = True
+            if exception_msg is None and raw_msg:
+                exception_msg = raw_msg[:140]
         elif ex_type == "PARTIALLY_CANCELLED":
             has_partial_cancel = True
             span = re.search(
@@ -635,10 +637,6 @@ def _parse_railradar_live(
     data = blob.get("data")
     if not isinstance(data, dict):
         return None
-    route = data.get("route")
-    if not isinstance(route, list) or len(route) < 2:
-        return None
-
     train_meta = data.get("train") if isinstance(data.get("train"), dict) else {}
     train_name = str(
         data.get("trainName") or train_meta.get("name") or train_no
@@ -651,6 +649,33 @@ def _parse_railradar_live(
     has_cancelled_exc, is_partial_cancel, partial_cancel_msg = (
         _parse_railradar_exceptions(data.get("exceptions"))
     )
+    route = data.get("route")
+    if not isinstance(route, list) or len(route) < 2:
+        if run_status in ("cancelled", "canceled") or has_cancelled_exc:
+            static_fb = store.build_static_status(train_no)
+            if isinstance(static_fb, dict) and len(static_fb.get("stops") or []) >= 2:
+                for st in static_fb["stops"]:
+                    if isinstance(st, dict):
+                        st["p"] = "cancelled" if is_partial_cancel else "upcoming"
+                        st["aa"] = None
+                        st["ad"] = None
+                static_fb["dl"] = "Cancelled"
+                static_fb["status"] = "cancelled"
+                static_fb["liveAvailable"] = False
+                static_fb["liveStatusReason"] = "cancelled"
+                static_fb["source"] = "railradar"
+                static_fb["journeyDate"] = (
+                    start_date or expected_date_key or static_fb.get("journeyDate")
+                )
+                static_fb["lu"] = last_updated or static_fb.get("lu") or ""
+                static_fb["statusMessage"] = (
+                    partial_cancel_msg
+                    or "Train service cancelled by Indian Railways"
+                )
+                if not has_cancelled_exc and tracking_mode == "none":
+                    static_fb["_unverified_cancel"] = True
+                return static_fb
+        return None
 
     stops: List[Dict[str, Any]] = []
     seq_to_idx: Dict[int, int] = {}
@@ -754,7 +779,7 @@ def _parse_railradar_live(
             res["_shallow"] = True
         return res
 
-    if run_status == "cancelled" or has_cancelled_exc:
+    if run_status in ("cancelled", "canceled") or has_cancelled_exc:
         for st in stops:
             st["p"] = "upcoming"
             st["aa"] = None
@@ -770,9 +795,14 @@ def _parse_railradar_live(
             live_status_reason="cancelled",
             journey_date=start_date or expected_date_key,
             last_updated=last_updated,
-            status_message="Train service cancelled",
+            status_message=partial_cancel_msg or "Train service cancelled",
         )
-        if res is not None and tracking_mode == "none" and observed_count == 0:
+        if (
+            res is not None
+            and not has_cancelled_exc
+            and tracking_mode == "none"
+            and observed_count == 0
+        ):
             # Some extended/split Express variants carry stale route cancel flags while
             # other upstream feeds track the live train; never prematurely abort race.
             res["_unverified_cancel"] = True
@@ -2067,6 +2097,7 @@ async def _run_source(
                 and not unverified_cancel
                 and (
                     reason == "not_running_on_date"
+                    or (reason == "cancelled" and source_name == "railradar")
                     or (reason == "train_not_supported" and not known_in_db)
                 )
             )

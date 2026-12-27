@@ -4188,6 +4188,43 @@ def test_local_line_snapshot_returns_cached_entries_and_stop_platforms():
     live_cache.clear()
 
 
+def test_parse_railradar_live_handles_cancelled_train_with_empty_route():
+    import json
+
+    from scrapers.sources import _parse_railradar_live
+
+    store.ensure_loaded()
+    raw = json.dumps(
+        {
+            "success": True,
+            "data": {
+                "trainNumber": "92202",
+                "trainName": "Virar - Borivali Local",
+                "startDate": "2026-12-27",
+                "lastUpdatedAt": "2026-12-27T02:30:14+05:30",
+                "status": "cancelled",
+                "isLive": True,
+                "trackingMode": "none",
+                "route": [],
+                "exceptions": [
+                    {
+                        "type": "CANCELLED",
+                        "message": "06:39 PM Borivali(S) local from Virar : Cancelled",
+                    }
+                ],
+            },
+        }
+    )
+    parsed = _parse_railradar_live(raw, "92202", expected_date_key="2026-12-27")
+    assert parsed is not None
+    assert parsed["liveAvailable"] is False
+    assert parsed["status"] == "cancelled"
+    assert parsed["liveStatusReason"] == "cancelled"
+    assert parsed["dl"] == "Cancelled"
+    assert "Cancelled" in (parsed["statusMessage"] or "")
+    assert len(parsed["stops"]) >= 2
+
+
 
 
 
