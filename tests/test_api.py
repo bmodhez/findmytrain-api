@@ -4131,6 +4131,63 @@ def test_data_sync_exposes_local_fares_hash_and_ota_endpoint():
     }
 
 
+def test_local_line_snapshot_returns_cached_entries_and_stop_platforms():
+    from datetime import datetime
+    from fastapi.testclient import TestClient
+    from main import app
+    from routers import stations as stations_router
+    from services.live_cache import live_cache
+    from services.store import store
+
+    store.ensure_loaded()
+    live_cache.clear()
+    stations_router._LINE_SNAPSHOT_CACHE.clear()
+    stations_router._LINE_LAST_WARMED_MONO.clear()
+
+    today_dt = datetime.now(stations_router._IST)
+    today_ist = today_dt.strftime("%Y-%m-%d")
+    active_western, _ = stations_router._collect_active_line_trains("western", today_dt)
+    if not active_western:
+        return
+    sample_tn = active_western[0]
+    meta = store.local_trains_by_no[sample_tn]
+    stops = list(meta.get("stops") or [])[:3]
+    live_cache.set_cached(
+        (sample_tn, today_ist),
+        {
+            "tn": sample_tn,
+            "liveAvailable": True,
+            "dl": "4 min Late",
+            "status": "delayed",
+            "stops": [
+                {
+                    "s": "VR" if idx == 0 else f"ST{idx}",
+                    "n": st_name,
+                    "p": "departed" if idx == 0 else "upcoming",
+                    "pf": "5" if idx == 0 else "",
+                }
+                for idx, st_name in enumerate(stops)
+            ],
+        },
+    )
+    stations_router._LINE_LAST_WARMED_MONO["western"] = 1e18
+
+    client = TestClient(app)
+    resp = client.get("/api/stations/line-snapshot/western")
+    assert resp.status_code == 200
+    assert "s-maxage=25" in (resp.headers.get("cdn-cache-control") or "")
+    body = resp.json()
+    assert body["line"] == "western"
+    assert sample_tn in body["entries"]
+    entry = body["entries"][sample_tn]
+    assert entry["liveAvailable"] is True
+    assert entry["stopPlatforms"].get("VR") == "5"
+    assert "min Late" in (entry["liveLocationText"] or "")
+    stations_router._LINE_SNAPSHOT_CACHE.clear()
+    stations_router._LINE_LAST_WARMED_MONO.clear()
+    live_cache.clear()
+
+
 
 
 

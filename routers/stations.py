@@ -25,6 +25,12 @@ _BOARD_CACHE: TTLCache[Tuple[str, Tuple[str, ...], bool], Dict[str, Any]] = TTLC
     ttl=12,
 )
 _BOARD_INFLIGHT: Dict[Tuple[str, Tuple[str, ...], bool], asyncio.Future[Dict[str, Any]]] = {}
+_LINE_SNAPSHOT_CACHE: TTLCache[str, Dict[str, Any]] = TTLCache(
+    maxsize=16,
+    ttl=20,
+)
+_LINE_REFRESH_TASKS: Dict[str, asyncio.Task[None]] = {}
+_LINE_LAST_WARMED_MONO: Dict[str, float] = {}
 
 _LOCAL_NAME_TO_CODES: Dict[str, List[str]] = {
     "virar": ["VR"],
@@ -631,3 +637,229 @@ async def get_local_station_board(
     finally:
         if _BOARD_INFLIGHT.get(cache_key) is fut:
             _BOARD_INFLIGHT.pop(cache_key, None)
+
+
+def _normalize_line_slug(raw: str) -> str:
+    low = (raw or "").strip().lower()
+    if low in ("w", "wr", "western"):
+        return "western"
+    if low in ("c", "cr", "central"):
+        return "central"
+    if low in ("h", "hr", "harbour", "th", "trans_harbour", "trans-harbour", "uran"):
+        return "harbour"
+    return "all"
+
+
+def _hhmm_mins(raw: Any) -> Optional[int]:
+    text = str(raw or "").strip()
+    if ":" not in text:
+        return None
+    try:
+        parts = text.split(":")
+        return int(parts[0]) * 60 + int(parts[1])
+    except Exception:
+        return None
+
+
+def _collect_active_line_trains(
+    line_slug: str,
+    today_dt: datetime,
+) -> Tuple[List[str], List[str]]:
+    """Return `(active_train_nos, inactive_today_nos)` sorted by proximity to current IST time."""
+    cur_min = today_dt.hour * 60 + today_dt.minute
+    weekday = today_dt.weekday()
+    active_ranked: List[Tuple[int, str]] = []
+    inactive_today: List[str] = []
+
+    for tn, item in store.local_trains_by_no.items():
+        t_line = str(item.get("line") or "").strip().lower()
+        if line_slug != "all" and t_line != line_slug:
+            continue
+        runs_today, _, _ = store.check_local_running_day(tn, weekday)
+        if not runs_today:
+            inactive_today.append(tn)
+            continue
+        dep = _hhmm_mins(item.get("departure"))
+        arr = _hhmm_mins(item.get("arrival"))
+        if dep is None or arr is None:
+            continue
+        if arr < dep:
+            arr += 1440
+        adj_cur = cur_min + 1440 if (cur_min < 240 and dep >= 1200) else cur_min
+        if (dep - 25) <= adj_cur <= (arr + 35):
+            # Prioritize actively running trains (dist=0..N from dep) over pre-departure ones
+            dist = abs(adj_cur - dep) if adj_cur >= dep else (10000 + (dep - adj_cur))
+            active_ranked.append((dist, tn))
+
+    active_ranked.sort()
+    return [tn for _, tn in active_ranked], inactive_today
+
+
+async def _refresh_line_snapshot_bg(
+    line_slug: str,
+    today_ist: str,
+    train_nos: List[str],
+) -> None:
+    """Background paced refresh keeping line live cache warm without blocking client GET."""
+    sem = asyncio.Semaphore(3)
+
+    async def _probe_one(tn: str) -> None:
+        async with sem:
+            try:
+                await _fetch_live_for_board(tn, today_ist)
+            except Exception:
+                pass
+            await asyncio.sleep(0.08)
+
+    try:
+        await asyncio.gather(*(_probe_one(tn) for tn in train_nos[:96]))
+        _LINE_SNAPSHOT_CACHE.pop(line_slug, None)
+    except Exception:
+        pass
+    finally:
+        _LINE_REFRESH_TASKS.pop(line_slug, None)
+
+
+@router.get("/line-snapshot/{line}")
+async def get_local_line_snapshot(
+    line: str,
+    response: Response,
+) -> Dict[str, Any]:
+    """Return shared line-wide live overlay snapshot for high-hit Cloudflare Edge caching."""
+    import time
+
+    store.ensure_loaded()
+    line_slug = _normalize_line_slug(line)
+    cached = _LINE_SNAPSHOT_CACHE.get(line_slug)
+    if cached is not None:
+        response.headers["Cache-Control"] = "public, max-age=15, s-maxage=25, stale-while-revalidate=30"
+        response.headers["CDN-Cache-Control"] = "public, s-maxage=25, stale-while-revalidate=30"
+        return cached
+
+    today_dt = datetime.now(_IST)
+    today_ist = today_dt.strftime("%Y-%m-%d")
+    active_trains, inactive_today = _collect_active_line_trains(line_slug, today_dt)
+
+    live_by_train: Dict[str, Dict[str, Any]] = {}
+    uncached: List[str] = []
+    for tn in active_trains:
+        warm = live_cache.get_cached((tn, today_ist)) or live_cache.get_completed(
+            (tn, today_ist)
+        )
+        if isinstance(warm, dict):
+            live_by_train[tn] = warm
+        else:
+            uncached.append(tn)
+
+    # Cold-start seed: probe at most 12 nearest trains quickly inline, rest paced in background.
+    if not live_by_train and uncached:
+        seed_batch = uncached[:12]
+        uncached = uncached[12:]
+        sem = asyncio.Semaphore(4)
+
+        async def _seed_probe(tn: str) -> Tuple[str, Optional[Dict[str, Any]]]:
+            async with sem:
+                return tn, await _fetch_live_for_board(tn, today_ist)
+
+        tasks = [asyncio.create_task(_seed_probe(tn)) for tn in seed_batch]
+        done, pending = await asyncio.wait(tasks, timeout=4.5)
+        for finished in done:
+            if finished.cancelled():
+                continue
+            try:
+                tn, val = finished.result()
+                if isinstance(val, dict):
+                    live_by_train[tn] = val
+            except Exception:
+                pass
+        for leftover in pending:
+            leftover.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
+
+    now_mono = time.monotonic()
+    last_warm = _LINE_LAST_WARMED_MONO.get(line_slug, 0.0)
+    if (
+        uncached or (now_mono - last_warm) >= 25.0
+    ) and line_slug not in _LINE_REFRESH_TASKS:
+        _LINE_LAST_WARMED_MONO[line_slug] = now_mono
+        to_warm = uncached if uncached else active_trains[:60]
+        _LINE_REFRESH_TASKS[line_slug] = asyncio.create_task(
+            _refresh_line_snapshot_bg(line_slug, today_ist, to_warm)
+        )
+
+    entries: Dict[str, Dict[str, Any]] = {}
+    for tn in active_trains:
+        live = live_by_train.get(tn)
+        if not isinstance(live, dict):
+            continue
+        stops = live.get("stops") if isinstance(live.get("stops"), list) else []
+        is_live = bool(live.get("liveAvailable")) and bool(stops)
+        dl_raw = str(live.get("dl") or "").strip()
+        reason_raw = str(live.get("liveStatusReason") or "").strip().lower()
+        status_raw = str(live.get("status") or "").strip().lower()
+        is_cancelled = (
+            reason_raw == "cancelled"
+            or status_raw == "cancelled"
+            or "cancel" in dl_raw.lower()
+        )
+        delay_min = _extract_delay_minutes(dl_raw) if is_live else None
+        if not is_live and not is_cancelled:
+            continue
+
+        stop_platforms: Dict[str, str] = {}
+        for st in stops:
+            if not isinstance(st, dict):
+                continue
+            sc = str(st.get("s") or "").strip().upper()
+            pf = platform_store.sanitize_platform(st.get("pf"))
+            if sc and pf:
+                stop_platforms[sc] = pf
+
+        status = "cancelled" if is_cancelled else (
+            "delayed" if (delay_min is not None and delay_min > 0) else "on_time"
+        )
+        delay_text = (
+            "Cancelled"
+            if is_cancelled
+            else (f"{delay_min} min late" if delay_min and delay_min > 0 else "On time")
+        )
+        entries[tn] = {
+            "trainNo": tn,
+            "platform": None,
+            "stopPlatforms": stop_platforms,
+            "origin": (
+                str(stops[0].get("n") or "").strip() if stops else None
+            ),
+            "destination": (
+                str(stops[-1].get("n") or "").strip() if stops else None
+            ),
+            "delayMinutes": delay_min,
+            "status": status,
+            "delayText": delay_text,
+            "liveLocationText": (
+                "Train service cancelled"
+                if is_cancelled
+                else _build_local_live_location_text(live, stops, delay_min)
+            ),
+            "liveAvailable": is_live,
+        }
+
+    snap = sync_broker.snapshot()
+    payload: Dict[str, Any] = {
+        "line": line_slug,
+        "updatedAt": today_dt.isoformat(),
+        "scheduleVersion": snap.get("schedules_version", "1.0.0"),
+        "activeCount": len(active_trains),
+        "liveCount": len(entries),
+        "inactiveToday": inactive_today,
+        "entries": entries,
+    }
+    if entries:
+        _LINE_SNAPSHOT_CACHE[line_slug] = payload
+        response.headers["Cache-Control"] = "public, max-age=15, s-maxage=25, stale-while-revalidate=30"
+        response.headers["CDN-Cache-Control"] = "public, s-maxage=25, stale-while-revalidate=30"
+    else:
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["CDN-Cache-Control"] = "no-store"
+    return payload
