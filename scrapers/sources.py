@@ -12,6 +12,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
+import httpx
 from bs4 import BeautifulSoup
 
 from services.http_pool import build_browser_headers, get_http_client, schedule_http_pool_reset
