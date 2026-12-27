@@ -27,7 +27,7 @@ _BOARD_CACHE: TTLCache[Tuple[str, Tuple[str, ...], bool], Dict[str, Any]] = TTLC
 _BOARD_INFLIGHT: Dict[Tuple[str, Tuple[str, ...], bool], asyncio.Future[Dict[str, Any]]] = {}
 _LINE_SNAPSHOT_CACHE: TTLCache[str, Dict[str, Any]] = TTLCache(
     maxsize=16,
-    ttl=20,
+    ttl=25,
 )
 _LINE_REFRESH_TASKS: Dict[str, asyncio.Task[None]] = {}
 _LINE_LAST_WARMED_MONO: Dict[str, float] = {}
@@ -700,8 +700,8 @@ async def _refresh_line_snapshot_bg(
     today_ist: str,
     train_nos: List[str],
 ) -> None:
-    """Background paced refresh keeping line live cache warm without blocking client GET."""
-    sem = asyncio.Semaphore(3)
+    """Background paced refresh keeping line live cache warm without tripping 429 limits."""
+    sem = asyncio.Semaphore(2)
 
     async def _probe_one(tn: str) -> None:
         async with sem:
@@ -709,10 +709,10 @@ async def _refresh_line_snapshot_bg(
                 await _fetch_live_for_board(tn, today_ist)
             except Exception:
                 pass
-            await asyncio.sleep(0.08)
+            await asyncio.sleep(0.28)
 
     try:
-        await asyncio.gather(*(_probe_one(tn) for tn in train_nos[:96]))
+        await asyncio.gather(*(_probe_one(tn) for tn in train_nos[:60]))
         _LINE_SNAPSHOT_CACHE.pop(line_slug, None)
     except Exception:
         pass
@@ -755,14 +755,14 @@ async def get_local_line_snapshot(
     if not live_by_train and uncached:
         seed_batch = uncached[:12]
         uncached = uncached[12:]
-        sem = asyncio.Semaphore(4)
+        sem = asyncio.Semaphore(3)
 
         async def _seed_probe(tn: str) -> Tuple[str, Optional[Dict[str, Any]]]:
             async with sem:
                 return tn, await _fetch_live_for_board(tn, today_ist)
 
         tasks = [asyncio.create_task(_seed_probe(tn)) for tn in seed_batch]
-        done, pending = await asyncio.wait(tasks, timeout=4.5)
+        done, pending = await asyncio.wait(tasks, timeout=4.0)
         for finished in done:
             if finished.cancelled():
                 continue

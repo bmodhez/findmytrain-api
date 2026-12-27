@@ -26,7 +26,7 @@ from services.store import store
 logger = logging.getLogger(__name__)
 
 _IST = timezone(timedelta(hours=5, minutes=30))
-PER_SOURCE_TIMEOUT_SEC = 5.0
+PER_SOURCE_TIMEOUT_SEC = 4.2
 CROSS_VERIFY_WINDOW_SEC = 0.65
 _RUNNINGSTATUS_BLOCKED_UNTIL = 0.0
 _RAILRADAR_BLOCKED_UNTIL = 0.0
@@ -2207,7 +2207,7 @@ def _adapter_specs(
                 _parse_railyatri_or_next_data,
                 clean_no,
                 referer="https://www.railyatri.in/",
-                retry_on_timeout=not for_debug,
+                retry_on_timeout=False,
             ),
         ))
 
@@ -2222,7 +2222,7 @@ def _adapter_specs(
                     lambda txt, tn: _parse_railradar_live(txt, tn, expected_date_key=date_key),
                     clean_no,
                     referer="https://railradar.in/",
-                    retry_on_timeout=(not for_debug and not is_fast_board),
+                    retry_on_timeout=False,
                 ),
             ))
 
@@ -2233,8 +2233,8 @@ def _adapter_specs(
         _add_railyatri()
         _add_railradar()
 
-    # ConfirmTkt SSR serves today's departure instance without date query support.
-    if for_debug or day_diff == 0:
+    # ConfirmTkt SSR serves today's Express departure instance without date query support.
+    if for_debug or (not is_local and day_diff == 0):
         specs.append((
             "confirmtkt_ssr",
             lambda: _run_source(
@@ -2258,7 +2258,8 @@ def _adapter_specs(
         ))
     is_fast_board = _FAST_BOARD_CTX.get()
     if for_debug or (
-        not is_fast_board
+        not is_local
+        and not is_fast_board
         and day_diff == 0
         and time.monotonic() >= _RUNNINGSTATUS_BLOCKED_UNTIL
     ):
@@ -2494,7 +2495,7 @@ async def fetch_live_raced(
 
     loop = asyncio.get_running_loop()
     overall_deadline = loop.time() + (
-        3.8 if fast_board else (PER_SOURCE_TIMEOUT_SEC + 1.5)
+        3.8 if fast_board else (PER_SOURCE_TIMEOUT_SEC + 1.0)
     )
     cross_verify_deadline: Optional[float] = None
     fast_board_done = False

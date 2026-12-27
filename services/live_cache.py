@@ -621,4 +621,4 @@ class SingleflightLiveCache:
                 self._inflight.pop(key, None)
 
 
-live_cache = SingleflightLiveCache(maxsize=2048, ttl_seconds=20)
+live_cache = SingleflightLiveCache(maxsize=2048, ttl_seconds=30)

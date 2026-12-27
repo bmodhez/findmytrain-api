@@ -301,7 +301,13 @@ async def get_live_status(
                 ("19218", "19018"),
             ) if v == clean_no), clean_no)
         if alt_no != clean_no:
-            alt_live = await fetch_live_raced(alt_no, journey_dt)
+            try:
+                alt_live = await asyncio.wait_for(
+                    fetch_live_raced(alt_no, journey_dt),
+                    timeout=3.5,
+                )
+            except Exception:
+                alt_live = None
             if alt_live is not None and alt_live.get("liveAvailable"):
                 alt_live["tn"] = clean_no
                 if _is_crowd_relay_ahead_of_official(alt_live, relay_prefetch):
@@ -363,7 +369,6 @@ async def get_live_status(
         cache_key,
         _fetch_live_or_fallback,
         bypass_cache=refresh,
-        max_cache_age_seconds=8 if is_local_train else None,
     )
 
     if not data:
