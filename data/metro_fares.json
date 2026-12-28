@@ -1,0 +1,303 @@
+{
+  "version": "1.0.0",
+  "cities": {
+    "delhi": {
+      "operator": "DMRC (Delhi Metro)",
+      "ruleType": "distance_km",
+      "slabs": [
+        { "upTo": 2, "fare": 11 },
+        { "upTo": 5, "fare": 21 },
+        { "upTo": 12, "fare": 32 },
+        { "upTo": 21, "fare": 43 },
+        { "upTo": 32, "fare": 54 },
+        { "upTo": 999, "fare": 64 }
+      ],
+      "smartCard": { "type": "percent", "value": 10, "label": "Smart Card / NCMC (10% off)" },
+      "isIndicative": false,
+      "note": "Sundays & National Holidays feature one lower slab (>2 km); 20% off during off-peak hours."
+    },
+    "mumbai": {
+      "operator": "MMOPL / MMMOCL / MMRCL",
+      "ruleType": "corridor_distance_km",
+      "defaultSlabs": [
+        { "upTo": 3, "fare": 10 },
+        { "upTo": 12, "fare": 20 },
+        { "upTo": 18, "fare": 30 },
+        { "upTo": 24, "fare": 40 },
+        { "upTo": 30, "fare": 50 },
+        { "upTo": 36, "fare": 60 },
+        { "upTo": 42, "fare": 70 },
+        { "upTo": 999, "fare": 80 }
+      ],
+      "corridorSlabs": {
+        "blue": [
+          { "upTo": 3, "fare": 10 },
+          { "upTo": 12, "fare": 20 },
+          { "upTo": 18, "fare": 30 },
+          { "upTo": 24, "fare": 40 },
+          { "upTo": 30, "fare": 50 },
+          { "upTo": 999, "fare": 60 }
+        ],
+        "yellow": [
+          { "upTo": 3, "fare": 10 },
+          { "upTo": 12, "fare": 20 },
+          { "upTo": 18, "fare": 30 },
+          { "upTo": 24, "fare": 40 },
+          { "upTo": 30, "fare": 50 },
+          { "upTo": 36, "fare": 60 },
+          { "upTo": 42, "fare": 70 },
+          { "upTo": 999, "fare": 80 }
+        ],
+        "red": [
+          { "upTo": 3, "fare": 10 },
+          { "upTo": 12, "fare": 20 },
+          { "upTo": 18, "fare": 30 },
+          { "upTo": 24, "fare": 40 },
+          { "upTo": 30, "fare": 50 },
+          { "upTo": 36, "fare": 60 },
+          { "upTo": 42, "fare": 70 },
+          { "upTo": 999, "fare": 80 }
+        ],
+        "aqua": [
+          { "upTo": 2, "fare": 10 },
+          { "upTo": 5, "fare": 20 },
+          { "upTo": 8, "fare": 30 },
+          { "upTo": 12, "fare": 40 },
+          { "upTo": 18, "fare": 50 },
+          { "upTo": 25, "fare": 60 },
+          { "upTo": 999, "fare": 70 }
+        ]
+      },
+      "operatorGroups": {
+        "blue": "mmopl_line1",
+        "yellow": "mmmocl_2a_7",
+        "red": "mmmocl_2a_7",
+        "aqua": "mmrcl_line3"
+      },
+      "smartCard": { "type": "percent", "value": 5, "label": "Smart Card / NCMC (5% off)" },
+      "isIndicative": false,
+      "note": "Lines 2A & 7 share single integrated fare; Line 1 (Blue) & Line 3 (Aqua) require separate operator tickets."
+    },
+    "navimumbai": {
+      "operator": "CIDCO / Maha-Metro (Navi Mumbai)",
+      "ruleType": "distance_km",
+      "slabs": [
+        { "upTo": 3, "fare": 10 },
+        { "upTo": 6, "fare": 20 },
+        { "upTo": 9, "fare": 30 },
+        { "upTo": 999, "fare": 40 }
+      ],
+      "smartCard": { "type": "percent", "value": 10, "label": "NCMC / Smart Card (10% off)" },
+      "isIndicative": false
+    },
+    "pune": {
+      "operator": "Maha-Metro (Pune)",
+      "ruleType": "distance_km",
+      "slabs": [
+        { "upTo": 2, "fare": 10 },
+        { "upTo": 4, "fare": 20 },
+        { "upTo": 12, "fare": 30 },
+        { "upTo": 18, "fare": 40 },
+        { "upTo": 999, "fare": 50 }
+      ],
+      "smartCard": { "type": "percent", "value": 10, "label": "One Pune / Maha Card (10% off)" },
+      "isIndicative": false
+    },
+    "nagpur": {
+      "operator": "Maha-Metro (Nagpur)",
+      "ruleType": "distance_km",
+      "slabs": [
+        { "upTo": 2, "fare": 10 },
+        { "upTo": 5, "fare": 15 },
+        { "upTo": 8, "fare": 20 },
+        { "upTo": 12, "fare": 25 },
+        { "upTo": 16, "fare": 30 },
+        { "upTo": 999, "fare": 40 }
+      ],
+      "smartCard": { "type": "slab_minus", "value": 1, "label": "Maha Card (₹1 off per slab)" },
+      "isIndicative": false
+    },
+    "bangalore": {
+      "operator": "BMRCL (Namma Metro)",
+      "ruleType": "distance_km",
+      "slabs": [
+        { "upTo": 2, "fare": 11 },
+        { "upTo": 4, "fare": 21 },
+        { "upTo": 6, "fare": 32 },
+        { "upTo": 8, "fare": 42 },
+        { "upTo": 10, "fare": 53 },
+        { "upTo": 15, "fare": 63 },
+        { "upTo": 20, "fare": 74 },
+        { "upTo": 25, "fare": 84 },
+        { "upTo": 999, "fare": 95 }
+      ],
+      "smartCard": { "type": "percent", "value": 5, "label": "Smart Card / NCMC (5% peak, 10% off-peak)" },
+      "isIndicative": false
+    },
+    "chennai": {
+      "operator": "CMRL (Chennai Metro)",
+      "ruleType": "distance_km",
+      "slabs": [
+        { "upTo": 2, "fare": 10 },
+        { "upTo": 5, "fare": 20 },
+        { "upTo": 12, "fare": 30 },
+        { "upTo": 21, "fare": 40 },
+        { "upTo": 999, "fare": 50 }
+      ],
+      "smartCard": { "type": "percent", "value": 20, "label": "Singara Chennai Card / QR (20% off)" },
+      "isIndicative": false
+    },
+    "kolkata": {
+      "operator": "Metro Railway Kolkata",
+      "ruleType": "distance_km",
+      "slabs": [
+        { "upTo": 2, "fare": 5 },
+        { "upTo": 5, "fare": 10 },
+        { "upTo": 10, "fare": 15 },
+        { "upTo": 20, "fare": 20 },
+        { "upTo": 999, "fare": 25 }
+      ],
+      "smartCard": { "type": "percent", "value": 5, "label": "Smart Card / Aamar Kolkata App (5% bonus)" },
+      "isIndicative": false,
+      "note": "Blue Line standard slabs; Airport/extended corridors up to ₹30–₹35."
+    },
+    "hyderabad": {
+      "operator": "L&T / HMRL (Hyderabad Metro)",
+      "ruleType": "distance_km",
+      "slabs": [
+        { "upTo": 2, "fare": 10 },
+        { "upTo": 4, "fare": 15 },
+        { "upTo": 6, "fare": 25 },
+        { "upTo": 8, "fare": 30 },
+        { "upTo": 10, "fare": 35 },
+        { "upTo": 14, "fare": 40 },
+        { "upTo": 18, "fare": 45 },
+        { "upTo": 22, "fare": 50 },
+        { "upTo": 26, "fare": 55 },
+        { "upTo": 999, "fare": 60 }
+      ],
+      "smartCard": { "type": "percent", "value": 10, "label": "Smart Card / Digital QR (10% off)" },
+      "isIndicative": true,
+      "note": "Station-pair revisions & peak surcharges may vary slightly at HMRL counters."
+    },
+    "ahmedabad": {
+      "operator": "GMRC (Ahmedabad Metro)",
+      "ruleType": "distance_km",
+      "slabs": [
+        { "upTo": 2, "fare": 5 },
+        { "upTo": 5, "fare": 10 },
+        { "upTo": 8, "fare": 15 },
+        { "upTo": 12, "fare": 20 },
+        { "upTo": 999, "fare": 25 }
+      ],
+      "smartCard": { "type": "slab_minus", "value": 1, "label": "NCMC / Smart Card (₹1 off)" },
+      "isIndicative": false
+    },
+    "kochi": {
+      "operator": "KMRL (Kochi Metro)",
+      "ruleType": "distance_km",
+      "slabs": [
+        { "upTo": 2, "fare": 10 },
+        { "upTo": 5, "fare": 20 },
+        { "upTo": 10, "fare": 30 },
+        { "upTo": 15, "fare": 40 },
+        { "upTo": 20, "fare": 50 },
+        { "upTo": 999, "fare": 60 }
+      ],
+      "smartCard": { "type": "slab_minus", "value": 1, "label": "Kochi1 Card (₹1 off per zone)" },
+      "isIndicative": false
+    },
+    "lucknow": {
+      "operator": "UPMRC (Lucknow Metro)",
+      "ruleType": "distance_km",
+      "slabs": [
+        { "upTo": 2, "fare": 10 },
+        { "upTo": 6, "fare": 15 },
+        { "upTo": 9, "fare": 20 },
+        { "upTo": 12, "fare": 30 },
+        { "upTo": 15, "fare": 40 },
+        { "upTo": 999, "fare": 60 }
+      ],
+      "smartCard": { "type": "slab_minus", "value": 1, "label": "GoSmart Card (₹1 off)" },
+      "isIndicative": false
+    },
+    "jaipur": {
+      "operator": "JMRC (Jaipur Metro)",
+      "ruleType": "station_count",
+      "slabs": [
+        { "upTo": 2, "fare": 6 },
+        { "upTo": 5, "fare": 12 },
+        { "upTo": 8, "fare": 18 },
+        { "upTo": 999, "fare": 22 }
+      ],
+      "smartCard": { "type": "percent", "value": 10, "label": "Smart Card (10% off)" },
+      "isIndicative": false
+    },
+    "kanpur": {
+      "operator": "UPMRC (Kanpur Metro)",
+      "ruleType": "station_count",
+      "slabs": [
+        { "upTo": 1, "fare": 10 },
+        { "upTo": 2, "fare": 15 },
+        { "upTo": 6, "fare": 20 },
+        { "upTo": 9, "fare": 30 },
+        { "upTo": 999, "fare": 40 }
+      ],
+      "smartCard": { "type": "percent", "value": 10, "label": "GoSmart / NCMC (10% off)" },
+      "isIndicative": false
+    },
+    "agra": {
+      "operator": "UPMRC (Agra Metro)",
+      "ruleType": "station_count",
+      "slabs": [
+        { "upTo": 1, "fare": 10 },
+        { "upTo": 2, "fare": 15 },
+        { "upTo": 6, "fare": 20 },
+        { "upTo": 9, "fare": 30 },
+        { "upTo": 13, "fare": 40 },
+        { "upTo": 999, "fare": 50 }
+      ],
+      "smartCard": { "type": "percent", "value": 10, "label": "Smart Card / NCMC (10% off)" },
+      "isIndicative": false
+    },
+    "indore": {
+      "operator": "MPMRCL (Indore Metro)",
+      "ruleType": "distance_km",
+      "slabs": [
+        { "upTo": 2, "fare": 10 },
+        { "upTo": 5, "fare": 15 },
+        { "upTo": 8, "fare": 20 },
+        { "upTo": 12, "fare": 25 },
+        { "upTo": 999, "fare": 30 }
+      ],
+      "smartCard": { "type": "percent", "value": 25, "label": "NCMC RuPay Rebate (up to 25% off)" },
+      "isIndicative": true,
+      "note": "Priority corridor promotional fare chart; subject to MPMRCL phase revisions."
+    },
+    "bhopal": {
+      "operator": "MPMRCL (Bhopal Metro)",
+      "ruleType": "station_count",
+      "slabs": [
+        { "upTo": 2, "fare": 20 },
+        { "upTo": 5, "fare": 30 },
+        { "upTo": 999, "fare": 40 }
+      ],
+      "smartCard": { "type": "percent", "value": 25, "label": "NCMC RuPay Rebate (up to 25% off)" },
+      "isIndicative": true,
+      "note": "Provisional priority corridor slab chart; check MPMRCL counter for latest promotional discounts."
+    },
+    "patna": {
+      "operator": "PMRCL (Patna Metro)",
+      "ruleType": "distance_km",
+      "slabs": [
+        { "upTo": 2, "fare": 15 },
+        { "upTo": 5, "fare": 20 },
+        { "upTo": 12, "fare": 30 },
+        { "upTo": 999, "fare": 40 }
+      ],
+      "smartCard": { "type": "percent", "value": 10, "label": "Smart Card / NCMC (10% off)" },
+      "isIndicative": true,
+      "note": "Provisional operational phase slabs; verify at PMRCL counter."
+    }
+  }
+}

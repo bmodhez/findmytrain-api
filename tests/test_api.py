@@ -4225,6 +4225,54 @@ def test_parse_railradar_live_handles_cancelled_train_with_empty_route():
     assert len(parsed["stops"]) >= 2
 
 
+def test_data_sync_exposes_all_ota_bundles_and_matching_hashes():
+    from fastapi.testclient import TestClient
+    from main import app
+
+    client = TestClient(app)
+    sync_resp = client.get("/api/data/sync")
+    assert sync_resp.status_code == 200
+    sync_body = sync_resp.json()
+
+    for key in (
+        "local_timetable_hash",
+        "local_fares_hash",
+        "metro_fares_hash",
+        "metro_networks_hash",
+        "bus_bundle_hash",
+        "stations_bundle_hash",
+    ):
+        assert sync_body.get(key), f"Missing {key} in /api/data/sync"
+
+    mf = client.get("/api/data/metro-fares")
+    assert mf.status_code == 200
+    mf_body = mf.json()
+    assert mf_body["hash"] == sync_body["metro_fares_hash"]
+    assert "mumbai" in (mf_body["data"].get("cities") or {})
+
+    mn = client.get("/api/data/metro-networks")
+    assert mn.status_code == 200
+    mn_body = mn.json()
+    assert mn_body["hash"] == sync_body["metro_networks_hash"]
+    assert mn_body["count"] == 18
+    assert len(mn_body["cities"]) == 18
+
+    bb = client.get("/api/data/bus-bundle")
+    assert bb.status_code == 200
+    bb_body = bb.json()
+    assert bb_body["hash"] == sync_body["bus_bundle_hash"]
+    assert bb_body["stops_count"] > 100
+    assert bb_body["routes_count"] > 100
+
+    sb = client.get("/api/data/stations-bundle")
+    assert sb.status_code == 200
+    sb_body = sb.json()
+    assert sb_body["hash"] == sync_body["stations_bundle_hash"]
+    assert sb_body["stations_count"] > 1000
+    assert sb_body["popular_count"] >= 5
+
+
+
 
 
 

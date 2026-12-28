@@ -16,6 +16,9 @@ _WATCHED_DATA_FILES = (
     "express_index.json",
     "local_timetable.json",
     "local_fares.json",
+    "metro_fares.json",
+    "bus_stops.json",
+    "bus_routes.json",
     "station_codes.json",
     "popular_trains.json",
 )
@@ -36,9 +39,25 @@ class SyncBroker:
         self.active_date: str = datetime.now(_IST).strftime("%Y-%m-%d")
         self.updated_at: str = datetime.now(_IST).isoformat()
         self._base_disk_fingerprint: str = self._compute_disk_fingerprint()
-        self.local_timetable_hash: str = self._compute_file_hash("local_timetable.json")
-        self.local_fares_hash: str = self._compute_file_hash("local_fares.json")
+        self.local_timetable_hash: str = ""
+        self.local_fares_hash: str = ""
+        self.metro_fares_hash: str = ""
+        self.metro_networks_hash: str = ""
+        self.bus_bundle_hash: str = ""
+        self.stations_bundle_hash: str = ""
+        self._refresh_bundle_hashes()
         self._waiters: set[asyncio.Event] = set()
+
+    @staticmethod
+    def _metro_network_filenames() -> List[str]:
+        try:
+            return sorted(
+                p.name
+                for p in _DATA_DIR.glob("metro_*.json")
+                if p.name != "metro_fares.json"
+            )
+        except OSError:
+            return []
 
     @staticmethod
     def _compute_file_hash(filename: str) -> str:
@@ -49,13 +68,44 @@ class SyncBroker:
             return ""
 
     @staticmethod
+    def _compute_multi_file_hash(filenames: List[str]) -> str:
+        h = hashlib.sha1()
+        found = 0
+        for name in filenames:
+            p = _DATA_DIR / name
+            try:
+                raw = p.read_bytes()
+            except OSError:
+                continue
+            found += 1
+            h.update(f"{name}:".encode("utf-8"))
+            h.update(raw)
+            h.update(b"\n")
+        return h.hexdigest()[:10] if found else ""
+
+    @staticmethod
     def _compute_local_timetable_hash() -> str:
         return SyncBroker._compute_file_hash("local_timetable.json")
+
+    def _refresh_bundle_hashes(self) -> None:
+        self.local_timetable_hash = self._compute_file_hash("local_timetable.json")
+        self.local_fares_hash = self._compute_file_hash("local_fares.json")
+        self.metro_fares_hash = self._compute_file_hash("metro_fares.json")
+        self.metro_networks_hash = self._compute_multi_file_hash(
+            self._metro_network_filenames()
+        )
+        self.bus_bundle_hash = self._compute_multi_file_hash(
+            ["bus_stops.json", "bus_routes.json"]
+        )
+        self.stations_bundle_hash = self._compute_multi_file_hash(
+            ["station_codes.json", "popular_trains.json"]
+        )
 
     @staticmethod
     def _compute_disk_fingerprint() -> str:
         parts: List[str] = []
-        for fname in _WATCHED_DATA_FILES:
+        watched = [*_WATCHED_DATA_FILES, *SyncBroker._metro_network_filenames()]
+        for fname in watched:
             p = _DATA_DIR / fname
             try:
                 st = p.stat()
@@ -69,8 +119,7 @@ class SyncBroker:
         current = self._compute_disk_fingerprint()
         if current != self._base_disk_fingerprint:
             self._base_disk_fingerprint = current
-            self.local_timetable_hash = self._compute_file_hash("local_timetable.json")
-            self.local_fares_hash = self._compute_file_hash("local_fares.json")
+            self._refresh_bundle_hashes()
             suffix = current[:6]
             base = self.schedules_version.split("+")[0]
             self.bump("schedules", schedule_version=f"{base}+{suffix}")
@@ -126,7 +175,9 @@ class SyncBroker:
     def etag(self) -> str:
         return (
             f'"{self.seq}:{self.schedules_version}:{self.local_timetable_hash}:'
-            f'{self.local_fares_hash}:{self.alerts_rev}:{self.platforms_rev}:{self.stations_rev}"'
+            f'{self.local_fares_hash}:{self.metro_fares_hash}:{self.metro_networks_hash}:'
+            f'{self.bus_bundle_hash}:{self.stations_bundle_hash}:'
+            f'{self.alerts_rev}:{self.platforms_rev}:{self.stations_rev}"'
         )
 
     def snapshot(self, client_version: Optional[str] = None) -> Dict[str, Any]:
@@ -143,6 +194,10 @@ class SyncBroker:
             "schedules_version": latest,
             "local_timetable_hash": self.local_timetable_hash,
             "local_fares_hash": self.local_fares_hash,
+            "metro_fares_hash": self.metro_fares_hash,
+            "metro_networks_hash": self.metro_networks_hash,
+            "bus_bundle_hash": self.bus_bundle_hash,
+            "stations_bundle_hash": self.stations_bundle_hash,
             "alerts_rev": self.alerts_rev,
             "platforms_rev": self.platforms_rev,
             "stations_rev": self.stations_rev,
@@ -182,7 +237,7 @@ class SyncBroker:
         self.active_date = datetime.now(_IST).strftime("%Y-%m-%d")
         self.updated_at = datetime.now(_IST).isoformat()
         self._base_disk_fingerprint = self._compute_disk_fingerprint()
-        self.local_timetable_hash = self._compute_local_timetable_hash()
+        self._refresh_bundle_hashes()
 
 
 sync_broker = SyncBroker()

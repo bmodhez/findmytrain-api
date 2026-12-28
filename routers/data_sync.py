@@ -146,26 +146,33 @@ async def get_changed_schedules(response: Response) -> Dict[str, Any]:
     }
 
 
-@router.get("/local-timetable")
-async def get_local_timetable(response: Response) -> Dict[str, Any]:
-    """Return latest suburban/local timetable JSON list for OTA SQLite sync."""
-    from pathlib import Path
-    import json
-
-    sync_broker.check_disk_changes()
-    local_path = Path(__file__).resolve().parent.parent / "data" / "local_timetable.json"
-    trains: List[Any] = []
-    if local_path.is_file():
-        with local_path.open("r", encoding="utf-8") as fh:
-            parsed = json.load(fh)
-            if isinstance(parsed, list):
-                trains = parsed
+def _set_ota_cache_headers(response: Response) -> None:
     response.headers["Cache-Control"] = (
         "public, max-age=3600, s-maxage=21600, stale-while-revalidate=3600"
     )
     response.headers["CDN-Cache-Control"] = (
         "public, s-maxage=21600, stale-while-revalidate=3600"
     )
+
+
+def _read_data_json(filename: str) -> Any:
+    from pathlib import Path
+    import json
+
+    target = Path(__file__).resolve().parent.parent / "data" / filename
+    if not target.is_file():
+        return None
+    with target.open("r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+@router.get("/local-timetable")
+async def get_local_timetable(response: Response) -> Dict[str, Any]:
+    """Return latest suburban/local timetable JSON list for OTA SQLite sync."""
+    sync_broker.check_disk_changes()
+    parsed = _read_data_json("local_timetable.json")
+    trains = parsed if isinstance(parsed, list) else []
+    _set_ota_cache_headers(response)
     return {
         "hash": sync_broker.local_timetable_hash,
         "count": len(trains),
@@ -176,26 +183,86 @@ async def get_local_timetable(response: Response) -> Dict[str, Any]:
 @router.get("/local-fares")
 async def get_local_fares(response: Response) -> Dict[str, Any]:
     """Return latest Mumbai Suburban fare & pass chart JSON for OTA sync."""
+    sync_broker.check_disk_changes()
+    parsed = _read_data_json("local_fares.json")
+    fares_data = parsed if isinstance(parsed, dict) else {}
+    _set_ota_cache_headers(response)
+    return {
+        "hash": sync_broker.local_fares_hash,
+        "data": fares_data,
+    }
+
+
+@router.get("/metro-fares")
+async def get_metro_fares(response: Response) -> Dict[str, Any]:
+    """Return latest all-India Metro fare rules JSON for OTA sync."""
+    sync_broker.check_disk_changes()
+    parsed = _read_data_json("metro_fares.json")
+    fares_data = parsed if isinstance(parsed, dict) else {}
+    _set_ota_cache_headers(response)
+    return {
+        "hash": sync_broker.metro_fares_hash,
+        "data": fares_data,
+    }
+
+
+@router.get("/metro-networks")
+async def get_metro_networks(response: Response) -> Dict[str, Any]:
+    """Return latest all-city Metro stations & graph edges bundle for OTA SQLite sync."""
     from pathlib import Path
     import json
 
     sync_broker.check_disk_changes()
-    fares_path = Path(__file__).resolve().parent.parent / "data" / "local_fares.json"
-    fares_data: Dict[str, Any] = {}
-    if fares_path.is_file():
-        with fares_path.open("r", encoding="utf-8") as fh:
+    data_dir = Path(__file__).resolve().parent.parent / "data"
+    cities: List[Dict[str, Any]] = []
+    for p in sorted(data_dir.glob("metro_*.json")):
+        if p.name == "metro_fares.json":
+            continue
+        with p.open("r", encoding="utf-8") as fh:
             parsed = json.load(fh)
             if isinstance(parsed, dict):
-                fares_data = parsed
-    response.headers["Cache-Control"] = (
-        "public, max-age=3600, s-maxage=21600, stale-while-revalidate=3600"
-    )
-    response.headers["CDN-Cache-Control"] = (
-        "public, s-maxage=21600, stale-while-revalidate=3600"
-    )
+                cities.append(parsed)
+    _set_ota_cache_headers(response)
     return {
-        "hash": sync_broker.local_fares_hash,
-        "data": fares_data,
+        "hash": sync_broker.metro_networks_hash,
+        "count": len(cities),
+        "cities": cities,
+    }
+
+
+@router.get("/bus-bundle")
+async def get_bus_bundle(response: Response) -> Dict[str, Any]:
+    """Return latest Mumbai BEST/Metro feeder bus stops & routes JSON for OTA sync."""
+    sync_broker.check_disk_changes()
+    parsed_stops = _read_data_json("bus_stops.json")
+    parsed_routes = _read_data_json("bus_routes.json")
+    stops = parsed_stops if isinstance(parsed_stops, dict) else {}
+    routes = parsed_routes if isinstance(parsed_routes, list) else []
+    _set_ota_cache_headers(response)
+    return {
+        "hash": sync_broker.bus_bundle_hash,
+        "stops_count": len(stops),
+        "routes_count": len(routes),
+        "stops": stops,
+        "routes": routes,
+    }
+
+
+@router.get("/stations-bundle")
+async def get_stations_bundle(response: Response) -> Dict[str, Any]:
+    """Return latest all-India railway station master list & curated popular trains."""
+    sync_broker.check_disk_changes()
+    parsed_stations = _read_data_json("station_codes.json")
+    parsed_popular = _read_data_json("popular_trains.json")
+    stations = parsed_stations if isinstance(parsed_stations, list) else []
+    popular = parsed_popular if isinstance(parsed_popular, list) else []
+    _set_ota_cache_headers(response)
+    return {
+        "hash": sync_broker.stations_bundle_hash,
+        "stations_count": len(stations),
+        "popular_count": len(popular),
+        "stations": stations,
+        "popular_trains": popular,
     }
 
 
