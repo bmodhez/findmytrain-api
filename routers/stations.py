@@ -13,6 +13,7 @@ from fastapi import APIRouter, Query, Response
 from scrapers.sources import fetch_live_raced
 from services import platform_store
 from services.crowd_train_bridge import build_crowd_live_train_status
+from services.executors import run_in_mongo_executor
 from services.live_cache import STATIC_CACHE_HEADERS, live_cache
 from services.store import CODE_ALIASES, store
 from services.sync_broker import sync_broker
@@ -281,7 +282,7 @@ async def _fetch_live_for_board(train_no: str, today_ist: str) -> Optional[Dict[
                 return res
         try:
             crowd_fb = await asyncio.wait_for(
-                asyncio.to_thread(build_crowd_live_train_status, train_no, today_ist),
+                run_in_mongo_executor(build_crowd_live_train_status, train_no, today_ist),
                 timeout=0.8,
             )
             if isinstance(crowd_fb, dict) and crowd_fb.get("liveAvailable"):
@@ -293,6 +294,7 @@ async def _fetch_live_for_board(train_no: str, today_ist: str) -> Optional[Dict[
     payload, _ = await live_cache.get_or_fetch(
         (train_no, today_ist),
         _probe_with_crowd_fallback,
+        skip_l2=True,
     )
     return payload if isinstance(payload, dict) else None
 
@@ -793,10 +795,10 @@ async def _refresh_line_snapshot_bg(
                 raise
             except Exception:
                 pass
-            await asyncio.sleep(0.20)
+            await asyncio.sleep(0.30)
 
     try:
-        await asyncio.gather(*(_probe_one(tn) for tn in train_nos[:84]))
+        await asyncio.gather(*(_probe_one(tn) for tn in train_nos[:45]))
         today_dt = datetime.now(_IST)
         active_trains, inactive_today = _collect_active_line_trains(line_slug, today_dt)
         merged: Dict[str, Dict[str, Any]] = {}
@@ -841,10 +843,10 @@ async def get_local_line_snapshot(
     def _schedule_bg_refresh(active_list: List[str], uncached_list: List[str]) -> None:
         last_warm = _LINE_LAST_WARMED_MONO.get(line_slug, 0.0)
         if (
-            (now_mono - last_warm) >= 22.0 or len(uncached_list) >= 20
+            (now_mono - last_warm) >= 38.0
         ) and line_slug not in _LINE_REFRESH_TASKS:
             _LINE_LAST_WARMED_MONO[line_slug] = now_mono
-            to_warm = uncached_list if uncached_list else active_list[:84]
+            to_warm = uncached_list[:45] if uncached_list else active_list[:45]
             _LINE_REFRESH_TASKS[line_slug] = asyncio.create_task(
                 _refresh_line_snapshot_bg(line_slug, datetime.now(_IST).strftime("%Y-%m-%d"), to_warm)
             )
@@ -855,25 +857,25 @@ async def get_local_line_snapshot(
         today_ist = today_dt.strftime("%Y-%m-%d")
         active_trains, _ = _collect_active_line_trains(line_slug, today_dt)
         uncached_check = [
-            tn for tn in active_trains[:84]
+            tn for tn in active_trains[:45]
             if live_cache.get_cached((tn, today_ist)) is None
             and live_cache.get_completed((tn, today_ist)) is None
         ]
-        if (now_mono - _LINE_LAST_WARMED_MONO.get(line_slug, 0.0)) >= 22.0:
-            _schedule_bg_refresh(active_trains, uncached_check or active_trains[:84])
+        if (now_mono - _LINE_LAST_WARMED_MONO.get(line_slug, 0.0)) >= 38.0:
+            _schedule_bg_refresh(active_trains, uncached_check or active_trains[:45])
         response.headers["Cache-Control"] = "public, max-age=15, s-maxage=25, stale-while-revalidate=30"
         response.headers["CDN-Cache-Control"] = "public, s-maxage=25, stale-while-revalidate=30"
         return cached
 
     # Serve rich stale snapshot (<120s old) immediately while refreshing in background,
-    # avoiding collapsing back down to a sparse 12-train cold seed.
+    # avoiding collapsing back down to a sparse cold seed.
     stale_entry = _LINE_SNAPSHOT_STALE.get(line_slug)
     if stale_entry is not None:
         stale_ts, stale_payload = stale_entry
-        if (now_mono - stale_ts) <= 120.0 and (stale_payload.get("liveCount") or 0) > 12:
+        if (now_mono - stale_ts) <= 120.0 and (stale_payload.get("liveCount") or 0) > 8:
             today_dt = datetime.now(_IST)
             active_trains, _ = _collect_active_line_trains(line_slug, today_dt)
-            _schedule_bg_refresh(active_trains, active_trains[:84])
+            _schedule_bg_refresh(active_trains, active_trains[:45])
             response.headers["Cache-Control"] = "public, max-age=15, s-maxage=25, stale-while-revalidate=30"
             response.headers["CDN-Cache-Control"] = "public, s-maxage=25, stale-while-revalidate=30"
             return stale_payload
@@ -893,10 +895,10 @@ async def get_local_line_snapshot(
         else:
             uncached.append(tn)
 
-    # Cold-start seed: probe at most 12 nearest trains quickly inline, rest paced in background.
+    # Cold-start seed: probe at most 8 nearest trains quickly inline, rest paced in background.
     if not live_by_train and uncached:
-        seed_batch = uncached[:12]
-        uncached = uncached[12:]
+        seed_batch = uncached[:8]
+        uncached = uncached[8:]
         sem = asyncio.Semaphore(3)
 
         async def _seed_probe(tn: str) -> Tuple[str, Optional[Dict[str, Any]]]:
@@ -904,7 +906,7 @@ async def get_local_line_snapshot(
                 return tn, await _fetch_live_for_board(tn, today_ist)
 
         tasks = [asyncio.create_task(_seed_probe(tn)) for tn in seed_batch]
-        done, pending = await asyncio.wait(tasks, timeout=4.0)
+        done, pending = await asyncio.wait(tasks, timeout=3.8)
         for finished in done:
             if finished.cancelled():
                 continue

@@ -15,6 +15,7 @@ from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 import httpx
 from bs4 import BeautifulSoup
 
+from services.executors import run_in_parse_executor
 from services.http_pool import build_browser_headers, get_http_client, schedule_http_pool_reset
 from services.source_health import source_health
 from services.station_resolver import (
@@ -2015,7 +2016,7 @@ async def _run_source(
                         if retry_on_timeout and attempt + 1 < attempts:
                             await asyncio.sleep(0.35)
                             continue
-                        _RAILRADAR_BLOCKED_UNTIL = time.monotonic() + 3.0
+                        _RAILRADAR_BLOCKED_UNTIL = time.monotonic() + 12.0
                     elif resp.status_code == 422:
                         static_nr = store.build_static_status(train_no)
                         day_label = ""
@@ -2059,7 +2060,7 @@ async def _run_source(
                 )
             raw_body = resp.text
             if len(raw_body) > 15_000:
-                parsed = await asyncio.to_thread(parser, raw_body, train_no)
+                parsed = await run_in_parse_executor(parser, raw_body, train_no)
             else:
                 parsed = parser(raw_body, train_no)
             if not parsed or not parsed.get("stops"):

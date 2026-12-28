@@ -21,6 +21,7 @@ from scrapers.sources import (
 )
 from services import celltower_store
 from services.crowd_train_bridge import build_crowd_live_train_status
+from services.executors import run_in_mongo_executor
 from services.live_cache import (
     LIVE_CACHE_HEADERS,
     LOCAL_LIVE_CACHE_HEADERS,
@@ -335,7 +336,7 @@ async def get_live_status(
                 return relay
             try:
                 crowd_fb = await asyncio.wait_for(
-                    asyncio.to_thread(build_crowd_live_train_status, clean_no, date_key),
+                    run_in_mongo_executor(build_crowd_live_train_status, clean_no, date_key),
                     timeout=0.9,
                 )
             except Exception:

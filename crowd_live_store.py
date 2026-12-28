@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
@@ -28,6 +29,8 @@ class CrowdLiveStore:
         self._lock = threading.Lock()
         self._memory: Dict[str, Dict[str, Dict[str, Any]]] = {}
         self._col = None
+        self._active_train_channels: set[str] = set()
+        self._active_train_channels_ts: float = 0.0
         uri = (os.getenv("MONGODB_URI") or "").strip()
         if uri:
             try:
@@ -119,6 +122,11 @@ class CrowdLiveStore:
                 {"$set": doc},
                 upsert=True,
             )
+            if m == "train":
+                with self._lock:
+                    self._active_train_channels.add(channel)
+                    if self._active_train_channels_ts <= 0.0:
+                        self._active_train_channels_ts = time.monotonic()
         else:
             with self._lock:
                 bucket = self._memory.setdefault(channel, {})
@@ -136,6 +144,41 @@ class CrowdLiveStore:
 
         docs: List[Dict[str, Any]] = []
         if self._col is not None:
+            if m == "train":
+                now_mono = time.monotonic()
+                need_refresh = False
+                with self._lock:
+                    if (now_mono - self._active_train_channels_ts) > 10.0:
+                        need_refresh = True
+                if need_refresh:
+                    try:
+                        keys = set(
+                            self._col.distinct(
+                                "channel_key",
+                                {
+                                    "mode": "train",
+                                    "updated_at_dt": {"$gte": cutoff},
+                                },
+                            )
+                        )
+                        with self._lock:
+                            self._active_train_channels = keys
+                            self._active_train_channels_ts = time.monotonic()
+                    except Exception:
+                        pass
+                with self._lock:
+                    has_hint = (
+                        self._active_train_channels_ts > 0.0
+                        and channel not in self._active_train_channels
+                    )
+                if has_hint:
+                    return {
+                        "mode": m,
+                        "route_id": rid,
+                        "live_available": False,
+                        "active_riders": 0,
+                        "active_trips": [],
+                    }
             docs = list(
                 self._col.find(
                     {

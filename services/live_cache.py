@@ -289,9 +289,9 @@ class _SharedLiveBackend:
 
             client = MongoClient(
                 uri,
-                serverSelectionTimeoutMS=2500,
-                connectTimeoutMS=2500,
-                socketTimeoutMS=2500,
+                serverSelectionTimeoutMS=1500,
+                connectTimeoutMS=1500,
+                socketTimeoutMS=1500,
                 tz_aware=True,
             )
             db_name = (os.getenv("MONGODB_DB") or "findmytrain").strip()
@@ -338,9 +338,11 @@ class _SharedLiveBackend:
         if col is None:
             return None
         try:
+            from services.executors import run_in_mongo_executor
+
             now_utc = datetime.now(timezone.utc)
             doc = await asyncio.wait_for(
-                asyncio.to_thread(
+                run_in_mongo_executor(
                     col.find_one,
                     {"cache_id": doc_id, "expire_at": {"$gt": now_utc}},
                     {"payload": 1, "_id": 0},
@@ -391,10 +393,12 @@ class _SharedLiveBackend:
         if col is None:
             return
         try:
+            from services.executors import run_in_mongo_executor
+
             expire_at = datetime.now(timezone.utc) + timedelta(seconds=int(ttl_seconds))
             snap = copy.deepcopy(payload)
             await asyncio.wait_for(
-                asyncio.to_thread(
+                run_in_mongo_executor(
                     col.update_one,
                     {"cache_id": doc_id},
                     {
@@ -461,6 +465,8 @@ class SingleflightLiveCache:
     ) -> None:
         if self._shared.backend_name == "memory" and not self._shared._has_upstash():
             return
+        if len(self._pending_writes) >= 12:
+            return
         try:
             task = asyncio.create_task(
                 self._shared.set_json(kind, key, payload, ttl_seconds)
@@ -473,13 +479,20 @@ class SingleflightLiveCache:
     def get_cached(self, key: Tuple[str, str]) -> Any:
         return self._cache.get(key)
 
-    def set_cached(self, key: Tuple[str, str], value: Any) -> None:
+    def set_cached(
+        self,
+        key: Tuple[str, str],
+        value: Any,
+        *,
+        skip_l2: bool = False,
+    ) -> None:
         self._cache[key] = value
         self._cache_ts[key] = time.monotonic()
         if isinstance(value, dict) and value.get("liveAvailable"):
             self._stale_cache[key] = copy.deepcopy(value)
-            self._schedule_l2_write("live", key, value, max(self._ttl_seconds, 20))
-            self._schedule_l2_write("stale", key, value, self._stale_backup_seconds)
+            if not skip_l2:
+                self._schedule_l2_write("live", key, value, max(self._ttl_seconds, 20))
+                self._schedule_l2_write("stale", key, value, self._stale_backup_seconds)
 
     def get_completed(self, key: Tuple[str, str]) -> Optional[Dict[str, Any]]:
         snap = self._completed_cache.get(key)
@@ -509,6 +522,7 @@ class SingleflightLiveCache:
         *,
         bypass_cache: bool = False,
         max_cache_age_seconds: Optional[int] = None,
+        skip_l2: bool = False,
     ) -> Tuple[Any, bool]:
         """Return `(result, cache_hit)` coalescing concurrent misses per key."""
         if not bypass_cache:
@@ -528,7 +542,7 @@ class SingleflightLiveCache:
             if completed is not None:
                 return completed, True
             # Check cross-instance shared cache (Upstash Redis / MongoDB) in parallel before hitting upstream
-            if self._shared.backend_name != "memory" or self._shared._has_upstash():
+            if not skip_l2 and (self._shared.backend_name != "memory" or self._shared._has_upstash()):
                 l2_done, l2_live = await asyncio.gather(
                     self._shared.get_json("done", key),
                     self._shared.get_json("live", key),
@@ -589,15 +603,19 @@ class SingleflightLiveCache:
                         is_live = bool(result.get("liveAvailable"))
                         reason = str(result.get("liveStatusReason") or "").strip().lower()
                         if is_live:
-                            self.set_cached(key, result)
+                            self.set_cached(key, result, skip_l2=skip_l2)
                         elif reason in ("not_running_on_date", "invalid_train_number", "cancelled"):
                             self._cache[key] = result
                         elif reason in _TRANSIENT_FAILURE_REASONS:
                             # Serve recent <=180s emergency live backup across outages instead of flashing Unavailable
                             backup = self._stale_cache.get(key)
-                            if not isinstance(backup, dict) and (
-                                self._shared.backend_name != "memory"
-                                or self._shared._has_upstash()
+                            if (
+                                not skip_l2
+                                and not isinstance(backup, dict)
+                                and (
+                                    self._shared.backend_name != "memory"
+                                    or self._shared._has_upstash()
+                                )
                             ):
                                 backup = await self._shared.get_json("stale", key)
                             if isinstance(backup, dict) and backup.get("liveAvailable"):

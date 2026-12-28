@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator, Dict
 
@@ -33,7 +35,11 @@ store.ensure_loaded()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Ensure RAM indexes are warm on startup and close HTTP/2 pool on shutdown."""
+    """Ensure RAM indexes are warm on startup and isolate DNS default executor."""
+    loop = asyncio.get_running_loop()
+    loop.set_default_executor(
+        ThreadPoolExecutor(max_workers=24, thread_name_prefix="fmt_dns")
+    )
     store.ensure_loaded()
     yield
     await close_http_client()
