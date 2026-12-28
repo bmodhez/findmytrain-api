@@ -4272,6 +4272,95 @@ def test_data_sync_exposes_all_ota_bundles_and_matching_hashes():
     assert sb_body["popular_count"] >= 5
 
 
+def test_railradar_uses_last_observed_timestamp_when_synthetic_lu_lags():
+    import json
+
+    from scrapers.sources import _parse_railradar_live
+
+    store.ensure_loaded()
+
+    # Scenario A: RailRadar stamps lastUpdatedAt at 12:59:10 even though latest
+    # observed stop was Andheri at 12:50:45 (> 3 min gap) -> lu must reflect 12:50:45
+    stale_obs = {
+        "success": True,
+        "data": {
+            "trainNumber": "90440",
+            "trainName": "Virar - Churchgate Local",
+            "startDate": "2026-12-28",
+            "lastUpdatedAt": "2026-12-28T12:59:10+05:30",
+            "status": "running",
+            "isLive": True,
+            "trackingMode": "real-time",
+            "delayMinutes": 10,
+            "currentLocation": {
+                "stationCode": "VLP",
+                "stationName": "Vile Parle",
+                "sequence": 14,
+                "status": "departed",
+                "distanceFromOriginKm": 39.2,
+            },
+            "nextHalt": {"stationCode": "BA", "stationName": "Bandra", "distance": 46.0},
+            "route": [
+                {
+                    "sequence": 13,
+                    "stationCode": "ADH",
+                    "stationName": "Andheri",
+                    "isHalt": True,
+                    "status": "departed",
+                    "scheduledArrival": "2026-12-28T12:40:00+05:30",
+                    "scheduledDeparture": "2026-12-28T12:41:00+05:30",
+                    "actualArrival": "2026-12-28T12:50:45+05:30",
+                    "provenance": "observed",
+                    "distance": 38.3,
+                },
+                {
+                    "sequence": 14,
+                    "stationCode": "VLP",
+                    "stationName": "Vile Parle",
+                    "isHalt": False,
+                    "status": "departed",
+                    "scheduledArrival": "2026-12-28T12:43:00+05:30",
+                    "scheduledDeparture": "2026-12-28T12:43:00+05:30",
+                    "provenance": "predicted",
+                    "distance": 40.0,
+                },
+                {
+                    "sequence": 17,
+                    "stationCode": "BA",
+                    "stationName": "Bandra",
+                    "isHalt": True,
+                    "status": "upcoming",
+                    "scheduledArrival": "2026-12-28T12:49:00+05:30",
+                    "scheduledDeparture": "2026-12-28T12:50:00+05:30",
+                    "actualArrival": "2026-12-28T13:06:00+05:30",
+                    "provenance": "predicted",
+                    "distance": 46.0,
+                },
+            ],
+        },
+    }
+    parsed_stale = _parse_railradar_live(
+        json.dumps(stale_obs), "90440", expected_date_key="2026-12-28"
+    )
+    assert parsed_stale is not None
+    assert parsed_stale["liveAvailable"] is True
+    assert parsed_stale["lu"] == "2026-12-28T12:50:45+05:30"
+
+    # Scenario B: Fresh observed departure within <= 3 min keeps synthetic lastUpdatedAt
+    fresh_obs = json.loads(json.dumps(stale_obs))
+    fresh_obs["data"]["lastUpdatedAt"] = "2026-12-28T12:56:30+05:30"
+    fresh_obs["data"]["route"][2]["status"] = "departed"
+    fresh_obs["data"]["route"][2]["provenance"] = "observed"
+    fresh_obs["data"]["route"][2]["actualArrival"] = "2026-12-28T12:54:02+05:30"
+    fresh_obs["data"]["route"][2]["actualDeparture"] = "2026-12-28T12:55:09+05:30"
+    parsed_fresh = _parse_railradar_live(
+        json.dumps(fresh_obs), "90440", expected_date_key="2026-12-28"
+    )
+    assert parsed_fresh is not None
+    assert parsed_fresh["lu"] == "2026-12-28T12:56:30+05:30"
+
+
+
 
 
 

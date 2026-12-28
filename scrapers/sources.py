@@ -623,6 +623,20 @@ def _parse_railradar_exceptions(
     return has_full_cancel, has_partial_cancel, exception_msg
 
 
+def _resolve_railradar_effective_lu(
+    last_updated: str,
+    latest_obs_raw: Optional[str],
+    latest_obs_dt: Optional[datetime],
+    fallback_iso: str,
+) -> str:
+    """Use last observed stop timestamp when RailRadar's synthetic clock leads by > 3 min."""
+    if latest_obs_raw and latest_obs_dt is not None:
+        lu_dt = _parse_iso_lu(last_updated)
+        if lu_dt is None or (lu_dt - latest_obs_dt).total_seconds() > 180:
+            return latest_obs_raw
+    return last_updated or fallback_iso
+
+
 def _parse_railradar_live(
     raw_text: str,
     train_no: str,
@@ -681,6 +695,8 @@ def _parse_railradar_live(
     stops: List[Dict[str, Any]] = []
     seq_to_idx: Dict[int, int] = {}
     observed_count = 0
+    latest_obs_dt: Optional[datetime] = None
+    latest_obs_raw: Optional[str] = None
     total = len(route)
 
     for idx, entry in enumerate(route):
@@ -695,6 +711,12 @@ def _parse_railradar_live(
         prov = str(entry.get("provenance") or "").strip().lower()
         if prov == "observed":
             observed_count += 1
+            for raw_obs in (entry.get("actualDeparture"), entry.get("actualArrival")):
+                obs_str = str(raw_obs or "").strip()
+                obs_dt = _parse_iso_lu(obs_str)
+                if obs_dt is not None and (latest_obs_dt is None or obs_dt > latest_obs_dt):
+                    latest_obs_dt = obs_dt
+                    latest_obs_raw = obs_str
 
         sa = _iso_to_hhmm(entry.get("scheduledArrival")) if idx > 0 else None
         sd = _iso_to_hhmm(entry.get("scheduledDeparture")) if idx < total - 1 else None
@@ -985,6 +1007,12 @@ def _parse_railradar_live(
         else:
             status_msg = f"Departed {cur_name}"
 
+    effective_lu = _resolve_railradar_effective_lu(
+        last_updated=last_updated,
+        latest_obs_raw=latest_obs_raw,
+        latest_obs_dt=latest_obs_dt,
+        fallback_iso=now_ist.isoformat(),
+    )
     return _enrich_payload(
         train_no=train_no,
         train_name=train_name,
@@ -994,7 +1022,7 @@ def _parse_railradar_live(
         source_name="railradar",
         live_available=True,
         journey_date=start_date or expected_date_key,
-        last_updated=last_updated or now_ist.isoformat(),
+        last_updated=effective_lu,
         status_message=status_msg,
         partial_cancelled=is_partial_cancel,
         exception_message=partial_cancel_msg,
