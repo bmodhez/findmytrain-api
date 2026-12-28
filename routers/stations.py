@@ -15,6 +15,7 @@ from services import platform_store
 from services.crowd_train_bridge import build_crowd_live_train_status
 from services.executors import run_in_mongo_executor
 from services.live_cache import STATIC_CACHE_HEADERS, live_cache
+from services.source_health import source_health
 from services.store import CODE_ALIASES, store
 from services.sync_broker import sync_broker
 
@@ -828,6 +829,13 @@ async def _refresh_line_snapshot_bg(
         _LINE_REFRESH_TASKS.pop(line_slug, None)
 
 
+def _both_local_sources_down() -> bool:
+    return (
+        source_health.get_status("railradar", category="local") == "down"
+        and source_health.get_status("railyatri", category="local") == "down"
+    )
+
+
 @router.get("/line-snapshot/{line}")
 async def get_local_line_snapshot(
     line: str,
@@ -846,7 +854,9 @@ async def get_local_line_snapshot(
             (now_mono - last_warm) >= 38.0
         ) and line_slug not in _LINE_REFRESH_TASKS:
             _LINE_LAST_WARMED_MONO[line_slug] = now_mono
-            to_warm = uncached_list[:70] if uncached_list else active_list[:70]
+            base_list = uncached_list if uncached_list else active_list
+            # Probe only 2 canary trains while upstream feeds are down to avoid DNS/socket saturation.
+            to_warm = base_list[:2] if _both_local_sources_down() else base_list[:70]
             _LINE_REFRESH_TASKS[line_slug] = asyncio.create_task(
                 _refresh_line_snapshot_bg(line_slug, datetime.now(_IST).strftime("%Y-%m-%d"), to_warm)
             )
@@ -898,7 +908,7 @@ async def get_local_line_snapshot(
     had_warm_cache = bool(live_by_train)
 
     # Cold-start seed: probe up to 16 nearest running/upcoming trains inline, rest paced in background.
-    if not live_by_train and uncached:
+    if not live_by_train and uncached and not _both_local_sources_down():
         seed_batch = uncached[:16]
         uncached = uncached[16:]
         sem = asyncio.Semaphore(6)

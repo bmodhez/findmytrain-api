@@ -9,7 +9,7 @@ import os
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-from services.http_pool import get_http_client
+from services.http_pool import get_http_client, schedule_http_pool_reset
 from services.store import store
 
 logger = logging.getLogger(__name__)
@@ -143,16 +143,19 @@ async def get_diagnostics() -> Dict[str, Any]:
     )
 
     try:
-        resps = await asyncio.gather(
-            *[
-                client.get(
-                    f"{sb_url}/rest/v1/{table}",
-                    headers=headers,
-                    params={"select": "id", "limit": "1"},
-                )
-                for table, _ in tables
-            ],
-            return_exceptions=True,
+        resps = await asyncio.wait_for(
+            asyncio.gather(
+                *[
+                    client.get(
+                        f"{sb_url}/rest/v1/{table}",
+                        headers=headers,
+                        params={"select": "id", "limit": "1"},
+                    )
+                    for table, _ in tables
+                ],
+                return_exceptions=True,
+            ),
+            timeout=5.0,
         )
         errors: List[str] = []
         core_ready = True
@@ -177,7 +180,10 @@ async def get_diagnostics() -> Dict[str, Any]:
         try:
             from services import feedback_store
 
-            fb_counts = await feedback_store.get_feedback_table_counts()
+            fb_counts = await asyncio.wait_for(
+                feedback_store.get_feedback_table_counts(),
+                timeout=3.0,
+            )
             info["supabase_issue_reports_count"] = fb_counts.get("issue_reports")
             info["supabase_feature_suggestions_count"] = fb_counts.get(
                 "feature_suggestions"
@@ -187,6 +193,9 @@ async def get_diagnostics() -> Dict[str, Any]:
             pass
         if errors:
             info["last_error"] = "; ".join(errors)
+    except asyncio.TimeoutError:
+        schedule_http_pool_reset()
+        info["last_error"] = "Supabase REST diagnostics timed out after 5.0s"
     except Exception as exc:
         info["last_error"] = str(exc)[:200]
 

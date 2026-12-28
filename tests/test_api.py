@@ -4360,6 +4360,69 @@ def test_railradar_uses_last_observed_timestamp_when_synthetic_lu_lags():
     assert parsed_fresh["lu"] == "2026-12-28T12:56:30+05:30"
 
 
+def test_diagnostics_timeout_guard_and_snapshot_canary_throttle(monkeypatch):
+    import asyncio
+    from fastapi.testclient import TestClient
+
+    from main import app
+    from routers import stations as stations_router
+    from services import celltower_store
+    from services.source_health import source_health
+
+    # 1. celltower_store.get_diagnostics must fail fast and reset pool on timeout
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setenv("SUPABASE_KEY", "test-key")
+
+    class _HangingClient:
+        async def get(self, *args, **kwargs):
+            await asyncio.sleep(30)
+
+    reset_called = []
+    monkeypatch.setattr(celltower_store, "get_http_client", lambda: _HangingClient())
+    monkeypatch.setattr(
+        celltower_store,
+        "schedule_http_pool_reset",
+        lambda **kw: reset_called.append(True) or True,
+    )
+
+    async def _fast_diag():
+        # Verify inner wait_for triggers cleanly even with shorter timeout patched
+        orig_wait_for = asyncio.wait_for
+
+        async def _short_wait_for(aw, timeout=None):
+            return await orig_wait_for(aw, timeout=0.05)
+
+        monkeypatch.setattr(asyncio, "wait_for", _short_wait_for)
+        return await celltower_store.get_diagnostics()
+
+    diag = asyncio.run(_fast_diag())
+    assert reset_called == [True]
+    assert "timed out" in (diag.get("last_error") or "").lower()
+
+    # 2. When both local sources are down, line-snapshot throttles bg warm to <=2 canary trains
+    captured_batches = []
+
+    async def _fake_bg(line_slug, today_ist, train_nos):
+        captured_batches.append(list(train_nos))
+        stations_router._LINE_REFRESH_TASKS.pop(line_slug, None)
+
+    monkeypatch.setattr(stations_router, "_refresh_line_snapshot_bg", _fake_bg)
+    monkeypatch.setattr(
+        source_health,
+        "get_status",
+        lambda name, category=None: "down" if name in ("railradar", "railyatri") else "healthy",
+    )
+    stations_router._LINE_SNAPSHOT_CACHE.clear()
+    stations_router._LINE_SNAPSHOT_STALE.clear()
+    stations_router._LINE_LAST_WARMED_MONO.clear()
+
+    client = TestClient(app)
+    resp = client.get("/api/stations/line-snapshot/western")
+    assert resp.status_code == 200
+    assert captured_batches and len(captured_batches[0]) <= 2
+
+
+
 
 
 
