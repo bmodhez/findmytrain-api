@@ -798,7 +798,7 @@ async def _refresh_line_snapshot_bg(
             await asyncio.sleep(0.30)
 
     try:
-        await asyncio.gather(*(_probe_one(tn) for tn in train_nos[:45]))
+        await asyncio.gather(*(_probe_one(tn) for tn in train_nos[:70]))
         today_dt = datetime.now(_IST)
         active_trains, inactive_today = _collect_active_line_trains(line_slug, today_dt)
         merged: Dict[str, Dict[str, Any]] = {}
@@ -846,7 +846,7 @@ async def get_local_line_snapshot(
             (now_mono - last_warm) >= 38.0
         ) and line_slug not in _LINE_REFRESH_TASKS:
             _LINE_LAST_WARMED_MONO[line_slug] = now_mono
-            to_warm = uncached_list[:45] if uncached_list else active_list[:45]
+            to_warm = uncached_list[:70] if uncached_list else active_list[:70]
             _LINE_REFRESH_TASKS[line_slug] = asyncio.create_task(
                 _refresh_line_snapshot_bg(line_slug, datetime.now(_IST).strftime("%Y-%m-%d"), to_warm)
             )
@@ -857,12 +857,12 @@ async def get_local_line_snapshot(
         today_ist = today_dt.strftime("%Y-%m-%d")
         active_trains, _ = _collect_active_line_trains(line_slug, today_dt)
         uncached_check = [
-            tn for tn in active_trains[:45]
+            tn for tn in active_trains[:70]
             if live_cache.get_cached((tn, today_ist)) is None
             and live_cache.get_completed((tn, today_ist)) is None
         ]
         if (now_mono - _LINE_LAST_WARMED_MONO.get(line_slug, 0.0)) >= 38.0:
-            _schedule_bg_refresh(active_trains, uncached_check or active_trains[:45])
+            _schedule_bg_refresh(active_trains, uncached_check or active_trains[:70])
         response.headers["Cache-Control"] = "public, max-age=15, s-maxage=25, stale-while-revalidate=30"
         response.headers["CDN-Cache-Control"] = "public, s-maxage=25, stale-while-revalidate=30"
         return cached
@@ -875,7 +875,7 @@ async def get_local_line_snapshot(
         if (now_mono - stale_ts) <= 120.0 and (stale_payload.get("liveCount") or 0) > 8:
             today_dt = datetime.now(_IST)
             active_trains, _ = _collect_active_line_trains(line_slug, today_dt)
-            _schedule_bg_refresh(active_trains, active_trains[:45])
+            _schedule_bg_refresh(active_trains, active_trains[:70])
             response.headers["Cache-Control"] = "public, max-age=15, s-maxage=25, stale-while-revalidate=30"
             response.headers["CDN-Cache-Control"] = "public, s-maxage=25, stale-while-revalidate=30"
             return stale_payload
@@ -895,18 +895,20 @@ async def get_local_line_snapshot(
         else:
             uncached.append(tn)
 
-    # Cold-start seed: probe at most 8 nearest trains quickly inline, rest paced in background.
+    had_warm_cache = bool(live_by_train)
+
+    # Cold-start seed: probe up to 16 nearest running/upcoming trains inline, rest paced in background.
     if not live_by_train and uncached:
-        seed_batch = uncached[:8]
-        uncached = uncached[8:]
-        sem = asyncio.Semaphore(3)
+        seed_batch = uncached[:16]
+        uncached = uncached[16:]
+        sem = asyncio.Semaphore(6)
 
         async def _seed_probe(tn: str) -> Tuple[str, Optional[Dict[str, Any]]]:
             async with sem:
                 return tn, await _fetch_live_for_board(tn, today_ist)
 
         tasks = [asyncio.create_task(_seed_probe(tn)) for tn in seed_batch]
-        done, pending = await asyncio.wait(tasks, timeout=3.8)
+        done, pending = await asyncio.wait(tasks, timeout=4.5)
         for finished in done:
             if finished.cancelled():
                 continue
@@ -929,7 +931,9 @@ async def get_local_line_snapshot(
         inactive_today,
         live_by_train,
     )
-    if payload.get("entries"):
+    live_count = len(payload.get("entries") or {})
+    sparse_cold_seed = (not had_warm_cache) and len(active_trains) >= 16 and live_count < 12
+    if payload.get("entries") and not sparse_cold_seed:
         _LINE_SNAPSHOT_CACHE[line_slug] = payload
         _LINE_SNAPSHOT_STALE[line_slug] = (now_mono, payload)
         response.headers["Cache-Control"] = "public, max-age=15, s-maxage=25, stale-while-revalidate=30"
