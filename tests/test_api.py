@@ -4422,6 +4422,39 @@ def test_diagnostics_timeout_guard_and_snapshot_canary_throttle(monkeypatch):
     assert captured_batches and len(captured_batches[0]) <= 2
 
 
+def test_http_pool_rotates_on_clustered_timeouts_and_idle(monkeypatch):
+    from services import http_pool
+
+    fake_now = [1000.0]
+    monkeypatch.setattr(http_pool.time, "monotonic", lambda: fake_now[0])
+    resets = []
+    monkeypatch.setattr(
+        http_pool,
+        "schedule_http_pool_reset",
+        lambda **kw: resets.append(kw.get("force", False)) or True,
+    )
+
+    # First timeout arms window without immediate reset; 2nd within 8s triggers reset
+    http_pool._timeout_window_start = 0.0
+    http_pool._timeout_hits = 0
+    assert http_pool.record_client_timeout() is False
+    fake_now[0] += 3.0
+    assert http_pool.record_client_timeout() is True
+    assert len(resets) == 1
+
+    # Idle pool (>90s unused) rotates proactively before reuse
+    class _DummyClient:
+        is_closed = False
+
+    http_pool._client = _DummyClient()  # type: ignore[assignment]
+    http_pool._last_used_mono = fake_now[0]
+    fake_now[0] += 95.0
+    http_pool.get_http_client()
+    assert resets[-1] is True
+    http_pool._client = None
+
+
+
 
 
 

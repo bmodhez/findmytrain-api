@@ -16,7 +16,12 @@ import httpx
 from bs4 import BeautifulSoup
 
 from services.executors import run_in_parse_executor
-from services.http_pool import build_browser_headers, get_http_client, schedule_http_pool_reset
+from services.http_pool import (
+    build_browser_headers,
+    get_http_client,
+    record_client_timeout,
+    schedule_http_pool_reset,
+)
 from services.source_health import source_health
 from services.station_resolver import (
     resolve_station,
@@ -573,6 +578,11 @@ def _iso_to_hhmm(raw: Any) -> Optional[str]:
     if m:
         return m.group(1)
     return _extract_time(text)
+
+
+def is_railradar_rate_limited() -> bool:
+    """Return True while RailRadar fast-board probes are cooling down after HTTP 429."""
+    return time.monotonic() < _RAILRADAR_BLOCKED_UNTIL
 
 
 def _parse_railradar_exceptions(
@@ -2193,6 +2203,8 @@ async def _run_source(
                 payload=parsed,
             )
         except asyncio.TimeoutError:
+            if record_client_timeout():
+                client = get_http_client()
             if attempt + 1 < attempts:
                 continue
             lat_ms = round((time.perf_counter() - t0) * 1000.0, 2)

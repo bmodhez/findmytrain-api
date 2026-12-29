@@ -24,7 +24,11 @@ _user_agents: List[str] = []
 _client: Optional[httpx.AsyncClient] = None
 _client_loop_id: Optional[int] = None
 _last_reset_mono: float = 0.0
+_last_used_mono: float = 0.0
+_timeout_window_start: float = 0.0
+_timeout_hits: int = 0
 _RESET_COOLDOWN_SEC: float = 10.0
+_IDLE_ROTATE_SEC: float = 90.0
 
 
 def _load_user_agents() -> List[str]:
@@ -64,11 +68,21 @@ def build_browser_headers(*, referer: Optional[str] = None, accept_json: bool = 
 
 def get_http_client() -> httpx.AsyncClient:
     """Return a live HTTP/1.1 AsyncClient bound to the current running event loop."""
-    global _client, _client_loop_id
+    global _client, _client_loop_id, _last_used_mono
     try:
         cur_loop_id: Optional[int] = id(asyncio.get_running_loop())
     except RuntimeError:
         cur_loop_id = None
+
+    now = time.monotonic()
+    # Rotate idle keepalive pools (>90s unused) before dead NAT entries cause 4.2s hangs.
+    if (
+        _client is not None
+        and not _client.is_closed
+        and _last_used_mono > 0.0
+        and (now - _last_used_mono) >= _IDLE_ROTATE_SEC
+    ):
+        schedule_http_pool_reset(force=True)
 
     if (
         _client is None
@@ -86,7 +100,23 @@ def get_http_client() -> httpx.AsyncClient:
             follow_redirects=True,
         )
         _client_loop_id = cur_loop_id
+    _last_used_mono = now
     return _client
+
+
+def record_client_timeout() -> bool:
+    """Reset the pool early if >=2 outbound timeouts cluster within 8 seconds."""
+    global _timeout_window_start, _timeout_hits
+    now = time.monotonic()
+    if (now - _timeout_window_start) > 8.0:
+        _timeout_window_start = now
+        _timeout_hits = 1
+        return False
+    _timeout_hits += 1
+    if _timeout_hits >= 2:
+        _timeout_hits = 0
+        return schedule_http_pool_reset()
+    return False
 
 
 def schedule_http_pool_reset(*, force: bool = False) -> bool:
