@@ -986,12 +986,22 @@ def _parse_railradar_live(
         if (
             isinstance(next_dist, (int, float))
             and isinstance(cur_dist_origin, (int, float))
-            and next_dist - cur_dist_origin >= 1.0
             and (next_code or next_name_raw)
         ):
+            rem_float = float(next_dist) - float(cur_dist_origin)
             next_title = _clean_station_display_name(next_name_raw, next_code)
-            rem_km = int(round(float(next_dist) - float(cur_dist_origin)))
-            status_msg = f"{rem_km} km to {next_title}" if rem_km >= 1 else f"Departed {cur_name}"
+            if rem_float >= 1.0:
+                rem_km = int(round(rem_float))
+                status_msg = f"{rem_km} km to {next_title}"
+            elif rem_float > 0.0:
+                rem_m = max(100, int(round(rem_float * 10) * 100))
+                status_msg = (
+                    f"1 km to {next_title}"
+                    if rem_m >= 1000
+                    else f"{rem_m} m to {next_title}"
+                )
+            else:
+                status_msg = f"Departed {cur_name}"
         else:
             status_msg = f"Departed {cur_name}"
 

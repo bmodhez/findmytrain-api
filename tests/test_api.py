@@ -4511,6 +4511,62 @@ def test_backward_regression_blocks_km_to_next_snapping_back_to_departed():
     assert is_backward_live_regression(prev_km, cand_closer) is False
 
 
+def test_railradar_emits_sub_1km_meters_instead_of_reverting_to_departed():
+    import json
+    from datetime import datetime, timedelta, timezone
+    from scrapers.sources import _parse_railradar_live
+
+    store.ensure_loaded()
+    today_ist = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
+    payload = {
+        "success": True,
+        "data": {
+            "trainNumber": "92114",
+            "trainName": "Virar - Andheri Local",
+            "startDate": today_ist,
+            "lastUpdatedAt": f"{today_ist}T12:35:30+05:30",
+            "status": "running",
+            "isLive": True,
+            "trackingMode": "real-time",
+            "delayMinutes": 0,
+            "currentLocation": {
+                "stationCode": "BYR",
+                "stationName": "Bhayandar",
+                "sequence": 1,
+                "status": "departed",
+                "distanceFromOriginKm": 19.3,
+            },
+            "nextHalt": {"stationCode": "MIRA", "stationName": "Mira Road", "distance": 20.0},
+            "route": [
+                {
+                    "sequence": 1,
+                    "stationCode": "BYR",
+                    "stationName": "Bhayandar",
+                    "isHalt": True,
+                    "status": "departed",
+                    "scheduledDeparture": f"{today_ist}T12:28:00+05:30",
+                    "actualDeparture": f"{today_ist}T12:28:00+05:30",
+                    "provenance": "observed",
+                    "distance": 16.8,
+                },
+                {
+                    "sequence": 2,
+                    "stationCode": "MIRA",
+                    "stationName": "Mira Road",
+                    "isHalt": True,
+                    "status": "upcoming",
+                    "scheduledArrival": f"{today_ist}T12:32:00+05:30",
+                    "distance": 20.0,
+                },
+            ],
+        },
+    }
+    parsed = _parse_railradar_live(json.dumps(payload), "92114", expected_date_key=today_ist)
+    assert parsed is not None
+    assert parsed["statusMessage"] == "700 m to Mira Road"
+
+
+
 
 
 
