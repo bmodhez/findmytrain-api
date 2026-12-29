@@ -4443,6 +4443,36 @@ def test_http_pool_rotates_on_clustered_timeouts_and_idle(monkeypatch):
     http_pool._client = None
 
 
+@pytest.mark.anyio
+async def test_single_train_railradar_retries_only_when_healthy(monkeypatch):
+    from datetime import datetime
+    from scrapers import sources
+    from services.source_health import source_health
+
+    sources._RAILRADAR_BLOCKED_UNTIL = 0.0
+    retry_flags = []
+
+    async def _fake_run_source(source_name, url, parser, train_no, **kw):
+        if source_name == "railradar":
+            retry_flags.append(bool(kw.get("retry_on_timeout")))
+        return sources.SourceProbeResult(source=source_name, ok=False, error="stub")
+
+    monkeypatch.setattr(sources, "_run_source", _fake_run_source)
+    monkeypatch.setattr(source_health, "get_status", lambda name, category=None: "healthy")
+
+    dt = datetime.now(sources._IST)
+    # Single-train view while healthy -> retries enabled
+    await sources.fetch_live_raced("92114", dt, fast_board=False)
+    # Fast background board sweep -> retries disabled (zero extra load)
+    await sources.fetch_live_raced("92114", dt, fast_board=True)
+    # While RailRadar is down -> retries disabled even on single-train view
+    monkeypatch.setattr(source_health, "get_status", lambda name, category=None: "down")
+    await sources.fetch_live_raced("92114", dt, fast_board=False)
+
+    assert retry_flags == [True, False, False]
+
+
+
 
 
 

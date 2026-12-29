@@ -2023,7 +2023,11 @@ async def _run_source(
                     _RUNNINGSTATUS_BLOCKED_UNTIL = time.monotonic() + 3600.0
                 if source_name == "railradar":
                     if resp.status_code == 429:
-                        if retry_on_timeout and attempt + 1 < attempts:
+                        if (
+                            retry_on_timeout
+                            and attempt + 1 < attempts
+                            and not is_railradar_rate_limited()
+                        ):
                             await asyncio.sleep(0.35)
                             continue
                         _RAILRADAR_BLOCKED_UNTIL = time.monotonic() + 12.0
@@ -2272,6 +2276,13 @@ def _adapter_specs(
     def _add_railradar() -> None:
         is_fast_board = _FAST_BOARD_CTX.get()
         if for_debug or not is_fast_board or time.monotonic() >= _RAILRADAR_BLOCKED_UNTIL:
+            cat = "local" if is_local else "express"
+            can_retry = (
+                not is_fast_board
+                and not for_debug
+                and not is_railradar_rate_limited()
+                and source_health.get_status("railradar", category=cat) != "down"
+            )
             specs.append((
                 "railradar",
                 lambda: _run_source(
@@ -2280,7 +2291,7 @@ def _adapter_specs(
                     lambda txt, tn: _parse_railradar_live(txt, tn, expected_date_key=date_key),
                     clean_no,
                     referer="https://railradar.in/",
-                    retry_on_timeout=False,
+                    retry_on_timeout=can_retry,
                 ),
             ))
 
