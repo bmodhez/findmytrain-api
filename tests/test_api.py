@@ -4472,6 +4472,46 @@ async def test_single_train_railradar_retries_only_when_healthy(monkeypatch):
     assert retry_flags == [True, False, False]
 
 
+def test_backward_regression_blocks_km_to_next_snapping_back_to_departed():
+    from datetime import datetime, timedelta, timezone
+    from services.live_cache import is_backward_live_regression
+
+    now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
+    stops = [
+        {"s": "VR", "n": "Virar", "p": "departed"},
+        {"s": "BYR", "n": "Bhayandar", "p": "departed"},
+        {"s": "MIRA", "n": "Mira Road", "p": "upcoming"},
+    ]
+    prev_km = {
+        "tn": "92114",
+        "liveAvailable": True,
+        "cs": "BYR",
+        "lu": now.isoformat(),
+        "journeyDate": now.strftime("%Y-%m-%d"),
+        "statusMessage": "2 km to Mira Road",
+        "stops": stops,
+    }
+    cand_dep = {
+        **prev_km,
+        "lu": (now + timedelta(seconds=60)).isoformat(),
+        "statusMessage": "Departed Bhayandar",
+    }
+    cand_farther = {
+        **prev_km,
+        "lu": (now + timedelta(seconds=60)).isoformat(),
+        "statusMessage": "3 km to Mira Road",
+    }
+    cand_closer = {
+        **prev_km,
+        "lu": (now + timedelta(seconds=60)).isoformat(),
+        "statusMessage": "1 km to Mira Road",
+    }
+    assert is_backward_live_regression(prev_km, cand_dep) is True
+    assert is_backward_live_regression(prev_km, cand_farther) is True
+    assert is_backward_live_regression(prev_km, cand_closer) is False
+
+
+
 
 
 

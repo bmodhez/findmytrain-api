@@ -166,7 +166,7 @@ def _extract_progress_rank(
     rem_km: Optional[float] = None
     km_match = _KM_TO_NEXT_RE.match(msg)
     if km_match:
-        phase_rank = 2
+        phase_rank = 3
         val = float(km_match.group(1))
         unit = km_match.group(2).lower()
         rem_km = val / 1000.0 if unit == "m" else val
@@ -232,7 +232,7 @@ def is_backward_live_regression(
         if (
             cand_rem is not None
             and prev_rem is not None
-            and cand_rem > prev_rem + 1.5
+            and cand_rem > prev_rem + 0.8
         ):
             return True
     return False
