@@ -46,7 +46,7 @@ def _env_bool(name: str, default: bool) -> bool:
 def build_remote_config() -> Dict[str, Any]:
     """Server-controlled client tuning shipped via /api/data/sync."""
     return {
-        "boardChunkSize": _env_int("REMOTE_BOARD_CHUNK_SIZE", 6, 2, 12),
+        "boardChunkSize": _env_int("REMOTE_BOARD_CHUNK_SIZE", 8, 2, 12),
         "boardMaxParallel": _env_int("REMOTE_BOARD_MAX_PARALLEL", 2, 1, 4),
         "boardMaxTrains": _env_int("REMOTE_BOARD_MAX_TRAINS", 24, 6, 40),
         "boardTimeoutMs": _env_int("REMOTE_BOARD_TIMEOUT_MS", 12000, 4000, 25000),
