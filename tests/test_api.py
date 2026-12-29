@@ -4272,22 +4272,22 @@ def test_data_sync_exposes_all_ota_bundles_and_matching_hashes():
     assert sb_body["popular_count"] >= 5
 
 
-def test_railradar_uses_last_observed_timestamp_when_synthetic_lu_lags():
+def test_railradar_stamps_fresh_fetch_time_on_live_update():
     import json
+    from datetime import datetime, timedelta, timezone
 
     from scrapers.sources import _parse_railradar_live
 
     store.ensure_loaded()
+    today_ist = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
 
-    # Scenario A: RailRadar stamps lastUpdatedAt at 12:59:10 even though latest
-    # observed stop was Andheri at 12:50:45 (> 3 min gap) -> lu must reflect 12:50:45
     stale_obs = {
         "success": True,
         "data": {
             "trainNumber": "90440",
             "trainName": "Virar - Churchgate Local",
-            "startDate": "2026-12-28",
-            "lastUpdatedAt": "2026-12-28T12:59:10+05:30",
+            "startDate": today_ist,
+            "lastUpdatedAt": f"{today_ist}T00:05:10+05:30",
             "status": "running",
             "isLive": True,
             "trackingMode": "real-time",
@@ -4307,9 +4307,9 @@ def test_railradar_uses_last_observed_timestamp_when_synthetic_lu_lags():
                     "stationName": "Andheri",
                     "isHalt": True,
                     "status": "departed",
-                    "scheduledArrival": "2026-12-28T12:40:00+05:30",
-                    "scheduledDeparture": "2026-12-28T12:41:00+05:30",
-                    "actualArrival": "2026-12-28T12:50:45+05:30",
+                    "scheduledArrival": f"{today_ist}T12:40:00+05:30",
+                    "scheduledDeparture": f"{today_ist}T12:41:00+05:30",
+                    "actualArrival": f"{today_ist}T12:50:45+05:30",
                     "provenance": "observed",
                     "distance": 38.3,
                 },
@@ -4319,8 +4319,8 @@ def test_railradar_uses_last_observed_timestamp_when_synthetic_lu_lags():
                     "stationName": "Vile Parle",
                     "isHalt": False,
                     "status": "departed",
-                    "scheduledArrival": "2026-12-28T12:43:00+05:30",
-                    "scheduledDeparture": "2026-12-28T12:43:00+05:30",
+                    "scheduledArrival": f"{today_ist}T12:43:00+05:30",
+                    "scheduledDeparture": f"{today_ist}T12:43:00+05:30",
                     "provenance": "predicted",
                     "distance": 40.0,
                 },
@@ -4330,34 +4330,23 @@ def test_railradar_uses_last_observed_timestamp_when_synthetic_lu_lags():
                     "stationName": "Bandra",
                     "isHalt": True,
                     "status": "upcoming",
-                    "scheduledArrival": "2026-12-28T12:49:00+05:30",
-                    "scheduledDeparture": "2026-12-28T12:50:00+05:30",
-                    "actualArrival": "2026-12-28T13:06:00+05:30",
+                    "scheduledArrival": f"{today_ist}T12:49:00+05:30",
+                    "scheduledDeparture": f"{today_ist}T12:50:00+05:30",
+                    "actualArrival": f"{today_ist}T13:06:00+05:30",
                     "provenance": "predicted",
                     "distance": 46.0,
                 },
             ],
         },
     }
-    parsed_stale = _parse_railradar_live(
-        json.dumps(stale_obs), "90440", expected_date_key="2026-12-28"
+    parsed = _parse_railradar_live(
+        json.dumps(stale_obs), "90440", expected_date_key=today_ist
     )
-    assert parsed_stale is not None
-    assert parsed_stale["liveAvailable"] is True
-    assert parsed_stale["lu"] == "2026-12-28T12:50:45+05:30"
-
-    # Scenario B: Fresh observed departure within <= 3 min keeps synthetic lastUpdatedAt
-    fresh_obs = json.loads(json.dumps(stale_obs))
-    fresh_obs["data"]["lastUpdatedAt"] = "2026-12-28T12:56:30+05:30"
-    fresh_obs["data"]["route"][2]["status"] = "departed"
-    fresh_obs["data"]["route"][2]["provenance"] = "observed"
-    fresh_obs["data"]["route"][2]["actualArrival"] = "2026-12-28T12:54:02+05:30"
-    fresh_obs["data"]["route"][2]["actualDeparture"] = "2026-12-28T12:55:09+05:30"
-    parsed_fresh = _parse_railradar_live(
-        json.dumps(fresh_obs), "90440", expected_date_key="2026-12-28"
-    )
-    assert parsed_fresh is not None
-    assert parsed_fresh["lu"] == "2026-12-28T12:56:30+05:30"
+    assert parsed is not None
+    assert parsed["liveAvailable"] is True
+    # Every fresh upstream live fetch stamps current IST fetch time ("Updated few seconds ago")
+    lu_dt = datetime.fromisoformat(parsed["lu"])
+    assert abs((datetime.now(timezone(timedelta(hours=5, minutes=30))) - lu_dt).total_seconds()) < 10
 
 
 def test_diagnostics_timeout_guard_and_snapshot_canary_throttle(monkeypatch):
