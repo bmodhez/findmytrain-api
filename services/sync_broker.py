@@ -24,6 +24,38 @@ _WATCHED_DATA_FILES = (
 )
 
 
+def _env_int(name: str, default: int, lo: int, hi: int) -> int:
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    try:
+        return max(lo, min(hi, int(raw)))
+    except ValueError:
+        return default
+
+
+def _env_bool(name: str, default: bool) -> bool:
+    raw = os.getenv(name, "").strip().lower()
+    if raw in ("1", "true", "yes", "on"):
+        return True
+    if raw in ("0", "false", "no", "off"):
+        return False
+    return default
+
+
+def build_remote_config() -> Dict[str, Any]:
+    """Server-controlled client tuning shipped via /api/data/sync."""
+    return {
+        "boardChunkSize": _env_int("REMOTE_BOARD_CHUNK_SIZE", 6, 2, 12),
+        "boardMaxParallel": _env_int("REMOTE_BOARD_MAX_PARALLEL", 2, 1, 4),
+        "boardMaxTrains": _env_int("REMOTE_BOARD_MAX_TRAINS", 24, 6, 40),
+        "boardTimeoutMs": _env_int("REMOTE_BOARD_TIMEOUT_MS", 12000, 4000, 25000),
+        "snapshotTimeoutMs": _env_int("REMOTE_SNAPSHOT_TIMEOUT_MS", 10000, 4000, 25000),
+        "snapshotCacheSec": _env_int("REMOTE_SNAPSHOT_CACHE_SEC", 18, 5, 120),
+        "directRailRadarFallback": _env_bool("REMOTE_DIRECT_RAILRADAR_FALLBACK", True),
+    }
+
+
 class SyncBroker:
     """Tracks monotonic per-domain backend revisions and wakes SSE listeners immediately."""
 
@@ -173,11 +205,13 @@ class SyncBroker:
         return self.seq
 
     def etag(self) -> str:
+        cfg = build_remote_config()
+        cfg_sig = hashlib.sha1(repr(sorted(cfg.items())).encode("utf-8")).hexdigest()[:6]
         return (
             f'"{self.seq}:{self.schedules_version}:{self.local_timetable_hash}:'
             f'{self.local_fares_hash}:{self.metro_fares_hash}:{self.metro_networks_hash}:'
             f'{self.bus_bundle_hash}:{self.stations_bundle_hash}:'
-            f'{self.alerts_rev}:{self.platforms_rev}:{self.stations_rev}"'
+            f'{self.alerts_rev}:{self.platforms_rev}:{self.stations_rev}:{cfg_sig}"'
         )
 
     def snapshot(self, client_version: Optional[str] = None) -> Dict[str, Any]:
@@ -187,6 +221,7 @@ class SyncBroker:
             and client_version.strip() != ""
             and client_version.strip() != latest
         )
+        remote_config = build_remote_config()
         return {
             "seq": self.seq,
             "update": needs_update,
@@ -206,6 +241,7 @@ class SyncBroker:
             "changed_trains": list(self.changed_trains),
             "active_date": self.active_date,
             "updated_at": self.updated_at,
+            "remote_config": remote_config,
             "etag": self.etag(),
         }
 
