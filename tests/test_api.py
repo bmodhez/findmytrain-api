@@ -4704,3 +4704,53 @@ def test_l2_live_cache_disabled_by_default_on_single_instance(
     assert _SharedLiveBackend._l2_enabled() is True
 
 
+def test_railradar_delayed_overnight_not_started_propagates_delay_and_fresh_lu() -> None:
+    import json
+    from scrapers.sources import _parse_railradar_live
+
+    payload = {
+        "success": True,
+        "data": {
+            "trainNumber": "91024",
+            "trainName": "Virar - Borivali Local",
+            "status": "not-started",
+            "trackingMode": "real-time",
+            "isLive": True,
+            "startDate": "2026-12-30",
+            "lastUpdatedAt": "2026-12-30T23:57:00+05:30",
+            "route": [
+                {
+                    "sequence": 1,
+                    "stationCode": "VR",
+                    "stationName": "Virar",
+                    "isHalt": True,
+                    "status": "at-station",
+                    "scheduledDeparture": "2026-12-30T23:57:00+05:30",
+                    "actualDeparture": "2026-12-31T00:40:00+05:30",
+                    "distance": 0,
+                },
+                {
+                    "sequence": 2,
+                    "stationCode": "NSP",
+                    "stationName": "Nallasopara",
+                    "isHalt": True,
+                    "status": "upcoming",
+                    "scheduledArrival": "2026-12-31T00:03:00+05:30",
+                    "scheduledDeparture": "2026-12-31T00:04:00+05:30",
+                    "distance": 4,
+                },
+            ],
+        },
+    }
+    parsed = _parse_railradar_live(
+        json.dumps(payload),
+        "91024",
+        expected_date_key="2026-12-30",
+    )
+    assert parsed is not None
+    assert parsed["dl"] == "43 min late"
+    assert "12:40 AM" in parsed["statusMessage"]
+    assert "43 min late" in parsed["statusMessage"]
+    assert parsed["lu"] != "2026-12-30T23:57:00+05:30"
+
+

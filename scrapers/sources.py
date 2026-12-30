@@ -852,34 +852,50 @@ def _parse_railradar_live(
         stops[0]["p"] = "not_departed"
         for i in range(1, len(stops)):
             stops[i]["p"] = "upcoming"
+        raw_delay_ns = data.get("delayMinutes")
+        ns_delay_mins = (
+            int(round(float(raw_delay_ns)))
+            if isinstance(raw_delay_ns, (int, float))
+            else 0
+        )
+        sd_m = _hhmm_to_mins(stops[0].get("sd"))
+        ad_m = _hhmm_to_mins(stops[0].get("ad"))
+        if ns_delay_mins <= 0 and sd_m is not None and ad_m is not None:
+            diff_m = (ad_m - sd_m) % 1440
+            if 0 < diff_m <= 720:
+                ns_delay_mins = diff_m
+        ns_delay_text = (
+            f"{ns_delay_mins} min late" if ns_delay_mins > 0 else "Right Time"
+        )
         dep_12h = _format_hhmm_12h(stops[0].get("sd"))
-        src_msg = (
-            f"Yet to start from {stops[0]['n']} • Dep {dep_12h}"
-            if dep_12h
-            else f"Yet to start from {stops[0]['n']}"
-        )
-        parsed_lu = _parse_iso_lu(last_updated)
-        lu_age_hours = (
-            (now_ist - parsed_lu.astimezone(_IST)).total_seconds() / 3600.0
-            if parsed_lu is not None
-            else None
-        )
-        effective_lu = (
-            last_updated
-            if (last_updated and lu_age_hours is not None and -0.25 <= lu_age_hours <= 6.0)
-            else now_ist.isoformat()
-        )
+        ad_12h = _format_hhmm_12h(stops[0].get("ad"))
+        if ns_delay_mins > 0 and ad_12h:
+            src_msg = (
+                f"Yet to start from {stops[0]['n']} • Exp Dep {ad_12h} "
+                f"({ns_delay_mins} min late)"
+            )
+        elif ns_delay_mins > 0 and dep_12h:
+            src_msg = (
+                f"Yet to start from {stops[0]['n']} • Dep {dep_12h} "
+                f"({ns_delay_mins} min late)"
+            )
+        else:
+            src_msg = (
+                f"Yet to start from {stops[0]['n']} • Dep {dep_12h}"
+                if dep_12h
+                else f"Yet to start from {stops[0]['n']}"
+            )
         res = _enrich_payload(
             train_no=train_no,
             train_name=train_name,
-            delay_text="Right Time",
+            delay_text=ns_delay_text,
             stops=stops,
             current_station=stops[0]["s"],
             source_name="railradar",
             live_available=True,
             live_status_reason="not_started_yet",
             journey_date=start_date or expected_date_key,
-            last_updated=effective_lu,
+            last_updated=now_ist.isoformat(),
             status_message=src_msg,
             partial_cancelled=is_partial_cancel,
             exception_message=partial_cancel_msg,
