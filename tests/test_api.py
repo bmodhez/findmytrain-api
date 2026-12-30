@@ -4684,3 +4684,23 @@ async def test_memu_61001_chaining_and_unbundled_express_20685_yesterday_fallbac
         assert s20685.status_code == 200
         assert len(s20685.json()["stops"]) >= 2
 
+
+def test_l2_live_cache_disabled_by_default_on_single_instance(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from services.live_cache import _SharedLiveBackend
+
+    monkeypatch.delenv("VERCEL", raising=False)
+    monkeypatch.delenv("LIVE_CACHE_L2_ENABLED", raising=False)
+    assert _SharedLiveBackend._l2_enabled() is False
+
+    monkeypatch.setenv("VERCEL", "1")
+    assert _SharedLiveBackend._l2_enabled() is True
+
+    monkeypatch.setenv("LIVE_CACHE_L2_ENABLED", "0")
+    assert _SharedLiveBackend._l2_enabled() is False
+
+    monkeypatch.setenv("LIVE_CACHE_L2_ENABLED", "1")
+    assert _SharedLiveBackend._l2_enabled() is True
+
+

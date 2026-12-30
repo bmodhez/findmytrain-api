@@ -156,10 +156,10 @@ def _set_ota_cache_headers(response: Response, versioned: bool = False) -> None:
         )
     else:
         response.headers["Cache-Control"] = (
-            "public, max-age=60, s-maxage=60, stale-while-revalidate=120"
+            "public, max-age=600, s-maxage=3600, stale-while-revalidate=7200"
         )
         response.headers["CDN-Cache-Control"] = (
-            "public, s-maxage=60, stale-while-revalidate=120"
+            "public, s-maxage=3600, stale-while-revalidate=7200"
         )
 
 

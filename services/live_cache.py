@@ -258,9 +258,20 @@ class _SharedLiveBackend:
         self._mongo_checked = False
         self._mongo_col = None
 
+    @staticmethod
+    def _l2_enabled() -> bool:
+        """Use external L2 cache only on multi-instance serverless or when explicitly enabled."""
+        if (os.getenv("LIVE_CACHE_L2_ENABLED") or "").strip().lower() in ("1", "true", "yes"):
+            return True
+        if (os.getenv("LIVE_CACHE_L2_ENABLED") or "").strip().lower() in ("0", "false", "no"):
+            return False
+        return bool((os.getenv("VERCEL") or "").strip())
+
     @property
     def backend_name(self) -> str:
         if os.getenv("PYTEST_CURRENT_TEST"):
+            return "memory"
+        if not self._l2_enabled():
             return "memory"
         if self._has_upstash():
             return "upstash_redis"
@@ -270,6 +281,8 @@ class _SharedLiveBackend:
 
     @staticmethod
     def _has_upstash() -> bool:
+        if not _SharedLiveBackend._l2_enabled():
+            return False
         return bool(
             (os.getenv("UPSTASH_REDIS_REST_URL") or "").strip()
             and (os.getenv("UPSTASH_REDIS_REST_TOKEN") or "").strip()
@@ -490,9 +503,10 @@ class SingleflightLiveCache:
         self._cache_ts[key] = time.monotonic()
         if isinstance(value, dict) and value.get("liveAvailable"):
             self._stale_cache[key] = copy.deepcopy(value)
-            if not skip_l2:
+            if not skip_l2 and self._shared.backend_name != "memory":
                 self._schedule_l2_write("live", key, value, max(self._ttl_seconds, 20))
-                self._schedule_l2_write("stale", key, value, self._stale_backup_seconds)
+                if (os.getenv("LIVE_CACHE_L2_EPHEMERAL") or "").strip().lower() in ("1", "true", "yes"):
+                    self._schedule_l2_write("stale", key, value, self._stale_backup_seconds)
 
     def get_completed(self, key: Tuple[str, str]) -> Optional[Dict[str, Any]]:
         snap = self._completed_cache.get(key)

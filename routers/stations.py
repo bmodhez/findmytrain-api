@@ -932,13 +932,13 @@ async def get_local_line_snapshot(
     def _schedule_bg_refresh(active_list: List[str], uncached_list: List[str]) -> None:
         last_warm = _LINE_LAST_WARMED_MONO.get(line_slug, 0.0)
         if (
-            (now_mono - last_warm) >= 55.0
+            (now_mono - last_warm) >= 85.0
         ) and line_slug not in _LINE_REFRESH_TASKS:
             _LINE_LAST_WARMED_MONO[line_slug] = now_mono
             base_list = uncached_list if uncached_list else active_list
             # Probe only 2 canary trains while upstream feeds are down/rate-limited to prevent 429 storms.
             throttled = _both_local_sources_down() or is_railradar_rate_limited()
-            to_warm = base_list[:2] if throttled else base_list[:32]
+            to_warm = base_list[:2] if throttled else base_list[:20]
             _LINE_REFRESH_TASKS[line_slug] = asyncio.create_task(
                 _refresh_line_snapshot_bg(line_slug, datetime.now(_IST).strftime("%Y-%m-%d"), to_warm)
             )
@@ -949,12 +949,12 @@ async def get_local_line_snapshot(
         today_ist = today_dt.strftime("%Y-%m-%d")
         active_trains, _ = _collect_active_line_trains(line_slug, today_dt)
         uncached_check = [
-            tn for tn in active_trains[:32]
+            tn for tn in active_trains[:20]
             if live_cache.get_cached((tn, today_ist)) is None
             and live_cache.get_completed((tn, today_ist)) is None
         ]
-        if (now_mono - _LINE_LAST_WARMED_MONO.get(line_slug, 0.0)) >= 55.0:
-            _schedule_bg_refresh(active_trains, uncached_check or active_trains[:32])
+        if (now_mono - _LINE_LAST_WARMED_MONO.get(line_slug, 0.0)) >= 85.0:
+            _schedule_bg_refresh(active_trains, uncached_check or active_trains[:20])
         response.headers["Cache-Control"] = "public, max-age=15, s-maxage=25, stale-while-revalidate=30"
         response.headers["CDN-Cache-Control"] = "public, s-maxage=25, stale-while-revalidate=30"
         return cached
