@@ -2554,7 +2554,7 @@ async def fetch_live_raced(
     delays = source_health.compute_race_delays(
         is_local=is_local,
         available_sources=[name for name, _ in specs],
-        min_secondary_delay=1.6 if (fast_board and is_local) else 0.0,
+        min_secondary_delay=1.0 if (fast_board and is_local) else 0.0,
     )
     tasks = [
         asyncio.create_task(
@@ -2574,7 +2574,7 @@ async def fetch_live_raced(
 
     loop = asyncio.get_running_loop()
     overall_deadline = loop.time() + (
-        3.8 if fast_board else (PER_SOURCE_TIMEOUT_SEC + 1.0)
+        4.6 if fast_board else (PER_SOURCE_TIMEOUT_SEC + 1.0)
     )
     cross_verify_deadline: Optional[float] = None
     fast_board_done = False

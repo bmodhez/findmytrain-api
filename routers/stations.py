@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+import weakref
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -34,6 +35,18 @@ _LINE_SNAPSHOT_CACHE: TTLCache[str, Dict[str, Any]] = TTLCache(
 _LINE_SNAPSHOT_STALE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
 _LINE_REFRESH_TASKS: Dict[str, asyncio.Task[None]] = {}
 _LINE_LAST_WARMED_MONO: Dict[str, float] = {}
+_BG_GLOBAL_SEMS: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore]" = (
+    weakref.WeakKeyDictionary()
+)
+
+
+def _get_bg_global_sem() -> asyncio.Semaphore:
+    loop = asyncio.get_running_loop()
+    sem = _BG_GLOBAL_SEMS.get(loop)
+    if sem is None:
+        sem = asyncio.Semaphore(1)
+        _BG_GLOBAL_SEMS[loop] = sem
+    return sem
 
 _LOCAL_NAME_TO_CODES: Dict[str, List[str]] = {
     "virar": ["VR"],
@@ -419,14 +432,14 @@ async def get_local_station_board(
                     to_probe.append(tn)
 
             if to_probe:
-                sem = asyncio.Semaphore(5)
+                sem = asyncio.Semaphore(4)
 
                 async def _bounded_probe(tn: str) -> Tuple[str, Optional[Dict[str, Any]]]:
                     async with sem:
                         return tn, await _fetch_live_for_board(tn, today_ist)
 
                 tasks = [asyncio.create_task(_bounded_probe(tn)) for tn in to_probe]
-                done, pending = await asyncio.wait(tasks, timeout=7.2)
+                done, pending = await asyncio.wait(tasks, timeout=8.5)
                 for finished in done:
                     if finished.cancelled():
                         continue
@@ -842,14 +855,14 @@ async def _refresh_line_snapshot_bg(
     """Background paced refresh keeping line live cache rich without tripping 429 limits."""
     import time
 
-    sem = asyncio.Semaphore(1)
+    sem = _get_bg_global_sem()
     refreshed: Dict[str, Dict[str, Any]] = {}
 
     async def _probe_one(tn: str) -> None:
-        if is_railradar_rate_limited():
+        if _both_local_sources_down():
             return
         async with sem:
-            if is_railradar_rate_limited():
+            if _both_local_sources_down():
                 return
             try:
                 val = await _fetch_live_for_board(tn, today_ist)
@@ -859,11 +872,11 @@ async def _refresh_line_snapshot_bg(
                 raise
             except Exception:
                 pass
-            await asyncio.sleep(0.70)
+            await asyncio.sleep(0.80)
 
     try:
         for tn in train_nos[:44]:
-            if is_railradar_rate_limited():
+            if _both_local_sources_down():
                 break
             await _probe_one(tn)
         today_dt = datetime.now(_IST)
@@ -979,8 +992,9 @@ async def get_local_line_snapshot(
 
     had_warm_cache = bool(live_by_train)
 
-    # Cold-start seed: probe up to 8 nearest running/upcoming trains with low concurrency to avoid 429s.
-    if not live_by_train and uncached and not (_both_local_sources_down() or is_railradar_rate_limited()):
+    # Cold-start seed: probe up to 8 nearest running/upcoming trains with low concurrency;
+    # if RailRadar is temporarily rate-limited, RailYatri still rescues via _fetch_live_for_board.
+    if not live_by_train and uncached and not _both_local_sources_down():
         seed_batch = uncached[:8]
         uncached = uncached[8:]
         sem = asyncio.Semaphore(2)
@@ -990,7 +1004,7 @@ async def get_local_line_snapshot(
                 return tn, await _fetch_live_for_board(tn, today_ist)
 
         tasks = [asyncio.create_task(_seed_probe(tn)) for tn in seed_batch]
-        done, pending = await asyncio.wait(tasks, timeout=4.5)
+        done, pending = await asyncio.wait(tasks, timeout=5.0)
         for finished in done:
             if finished.cancelled():
                 continue
