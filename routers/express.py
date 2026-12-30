@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 from cachetools import TTLCache
@@ -39,8 +39,70 @@ from services.store import store
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/express", tags=["Express Trains"])
+_IST = timezone(timedelta(hours=5, minutes=30))
+_CONTINUING_MEMU_PAIRS: Dict[str, str] = {"61001": "61003"}
 _COACH_CACHE: TTLCache[str, Dict[str, Any]] = TTLCache(maxsize=2048, ttl=86400)
 _COACH_INFLIGHT: Dict[str, asyncio.Future[Optional[Dict[str, Any]]]] = {}
+
+
+async def _maybe_chain_continuing_memu(
+    clean_no: str,
+    primary_live: Dict[str, Any],
+    journey_dt: datetime,
+) -> Dict[str, Any]:
+    """Chain split MEMU numbers (e.g. 61001 Boisar-Vasai -> 61003 Vasai-Diva) seamlessly."""
+    cont_no = _CONTINUING_MEMU_PAIRS.get(clean_no)
+    if not cont_no or not primary_live.get("journeyCompleted"):
+        return primary_live
+    try:
+        cont_live = await asyncio.wait_for(
+            fetch_live_raced(cont_no, journey_dt),
+            timeout=3.5,
+        )
+    except Exception:
+        cont_live = None
+    if not isinstance(cont_live, dict) or not cont_live.get("liveAvailable"):
+        return primary_live
+
+    base = store.build_static_status(clean_no)
+    base_stops = [dict(s) for s in ((base or {}).get("stops") or []) if isinstance(s, dict)]
+    first_by_code = {
+        str(s.get("s") or "").strip().upper(): s
+        for s in (primary_live.get("stops") or [])
+        if isinstance(s, dict) and s.get("s")
+    }
+    cont_by_code = {
+        str(s.get("s") or "").strip().upper(): s
+        for s in (cont_live.get("stops") or [])
+        if isinstance(s, dict) and s.get("s")
+    }
+
+    merged_stops: List[Dict[str, Any]] = []
+    for st in base_stops:
+        code = str(st.get("s") or "").strip().upper()
+        if code in cont_by_code:
+            src = cont_by_code[code]
+            st["aa"] = src.get("aa") or first_by_code.get(code, {}).get("aa")
+            st["ad"] = src.get("ad")
+            st["p"] = "departed" if not cont_live.get("journeyCompleted") and code == "BSR" and str(src.get("p") or "") != "upcoming" else src.get("p", st.get("p"))
+            if src.get("pf"):
+                st["pf"] = src["pf"]
+        elif code in first_by_code:
+            src = first_by_code[code]
+            st["aa"] = src.get("aa")
+            st["ad"] = src.get("ad")
+            st["p"] = "departed"
+            if src.get("pf"):
+                st["pf"] = src["pf"]
+        merged_stops.append(st)
+
+    merged = dict(cont_live)
+    merged["tn"] = clean_no
+    if base and base.get("nm"):
+        merged["nm"] = base["nm"]
+    if merged_stops:
+        merged["stops"] = merged_stops
+    return merged
 
 
 def _apply_headers(response: Response, headers: Dict[str, str]) -> None:
@@ -251,6 +313,11 @@ async def get_live_status(
 
     journey_dt = resolve_journey_date(date)
     date_key = journey_dt.strftime("%Y-%m-%d")
+    is_implicit_today = (
+        date is None
+        or not str(date).strip()
+        or str(date).strip().lower() == "today"
+    )
     cache_key = (clean_no, date_key)
     is_local_train = clean_no in store.local_trains_by_no or bool(
         re.match(r"^[69]\d{4}$", clean_no)
@@ -286,6 +353,8 @@ async def get_live_status(
                 relay_prefetch = None
 
         if live is not None and live.get("liveAvailable"):
+            if is_local_train:
+                live = await _maybe_chain_continuing_memu(clean_no, live, journey_dt)
             if _is_crowd_relay_ahead_of_official(live, relay_prefetch):
                 return _merge_ahead_crowd_relay(live, relay_prefetch)  # type: ignore[arg-type]
             if _is_official_live_stale(live, max_age_seconds=180):
@@ -293,6 +362,7 @@ async def get_live_status(
                 if isinstance(relay, dict) and relay.get("liveAvailable"):
                     return relay
             return live
+
         alt_no = store.resolve_live_parent_train_no(clean_no)
         if alt_no == clean_no:
             alt_no = next((k for k, v in (
@@ -321,8 +391,35 @@ async def get_live_status(
             if live is None and alt_live is not None:
                 alt_live["tn"] = clean_no
                 return alt_live
+
         static_payload = store.build_static_status(clean_no)
         live_reason = str((live or {}).get("liveStatusReason") or "").strip().lower()
+        if (
+            not is_local_train
+            and is_implicit_today
+            and live_reason not in (
+                "cancelled",
+                "discontinued_special_train",
+                "invalid_train_number",
+            )
+        ):
+            yest_dt = journey_dt - timedelta(days=1)
+            yest_runs, _, _ = store.check_running_day(clean_no, yest_dt.weekday())
+            if yest_runs:
+                try:
+                    yest_live = await asyncio.wait_for(
+                        fetch_live_raced(clean_no, yest_dt),
+                        timeout=4.5,
+                    )
+                except Exception:
+                    yest_live = None
+                if (
+                    isinstance(yest_live, dict)
+                    and yest_live.get("liveAvailable")
+                    and not yest_live.get("journeyCompleted")
+                ):
+                    yest_live.setdefault("journeyDate", yest_dt.strftime("%Y-%m-%d"))
+                    return yest_live
         if not runs_today and live_reason not in (
             "cancelled",
             "discontinued_special_train",
@@ -532,12 +629,42 @@ async def get_static_schedule(
     train_no: str,
     response: Response,
 ) -> Dict[str, Any]:
-    """Return instant offline/static schedule timeline without upstream network calls."""
+    """Return offline/static schedule timeline, or upstream route if train isn't bundled locally."""
     data = store.build_static_status(train_no)
-    if not data:
-        raise HTTPException(status_code=404, detail=f"Train {train_no.strip()} not found")
-    _apply_headers(response, STATIC_CACHE_HEADERS)
-    return data
+    if data:
+        _apply_headers(response, STATIC_CACHE_HEADERS)
+        return data
+
+    clean_no = train_no.strip().upper()
+    now_ist = datetime.now(_IST)
+    yest_ist = now_ist - timedelta(days=1)
+    for dt in (now_ist, yest_ist):
+        key = (clean_no, dt.strftime("%Y-%m-%d"))
+        cached = live_cache.get_cached(key)
+        if isinstance(cached, dict) and len(cached.get("stops") or []) >= 2:
+            _apply_headers(response, STATIC_CACHE_HEADERS)
+            return cached
+
+    try:
+        upstream = await asyncio.wait_for(
+            fetch_live_raced(clean_no, now_ist),
+            timeout=5.0,
+        )
+    except Exception:
+        upstream = None
+    if not isinstance(upstream, dict) or len(upstream.get("stops") or []) < 2:
+        try:
+            upstream = await asyncio.wait_for(
+                fetch_live_raced(clean_no, yest_ist),
+                timeout=4.5,
+            )
+        except Exception:
+            upstream = None
+    if isinstance(upstream, dict) and len(upstream.get("stops") or []) >= 2:
+        _apply_headers(response, {"Cache-Control": "public, max-age=300, s-maxage=900"})
+        return upstream
+
+    raise HTTPException(status_code=404, detail=f"Train {clean_no} not found")
 
 
 @router.post("/search-log")

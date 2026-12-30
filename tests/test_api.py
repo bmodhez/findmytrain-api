@@ -4566,15 +4566,121 @@ def test_railradar_emits_sub_1km_meters_instead_of_reverting_to_departed():
     assert parsed["statusMessage"] == "700 m to Mira Road"
 
 
+@pytest.mark.anyio
+async def test_memu_61001_chaining_and_unbundled_express_20685_yesterday_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import datetime, timedelta
+    from routers import express as express_router
+    from scrapers import sources as sources_mod
+    from services.store import store
 
+    store._loaded = False
+    store.ensure_loaded()
+    t61001 = store.local_trains_by_no.get("61001")
+    assert t61001 is not None
+    assert "Virar" in (t61001.get("stops") or [])
+    assert "Diva" in (t61001.get("stops") or [])
 
+    live_cache.clear()
+    now_ist = datetime.now(sources_mod._IST)
+    today_ymd = now_ist.strftime("%Y-%m-%d")
+    yest_ymd = (now_ist - timedelta(days=1)).strftime("%Y-%m-%d")
 
+    async def _fake_fetch_live(clean_no: str, journey_dt=None, **kwargs):
+        d = (journey_dt or now_ist).strftime("%Y-%m-%d")
+        if clean_no == "61001":
+            return {
+                "tn": "61001",
+                "nm": "Boisar - Vasai Road MEMU",
+                "dl": "12 min late",
+                "cs": "BSR",
+                "lu": f"{today_ymd}T09:56:49+05:30",
+                "status": "late",
+                "liveAvailable": True,
+                "journeyCompleted": True,
+                "journeyDate": today_ymd,
+                "stops": [
+                    {"s": "BOR", "n": "Boisar", "sd": "08:35", "p": "departed"},
+                    {"s": "VR", "n": "Virar", "sa": "09:24", "sd": "09:25", "p": "departed"},
+                    {"s": "BSR", "n": "Vasai Road", "sa": "09:45", "p": "destination_reached"},
+                ],
+            }
+        if clean_no == "61003":
+            return {
+                "tn": "61003",
+                "nm": "Vasai Road - Diva Local",
+                "dl": "21 min late",
+                "cs": "BIRD",
+                "currentStationName": "Bhivandi Road",
+                "lu": f"{today_ymd}T10:37:00+05:30",
+                "status": "very_late",
+                "liveAvailable": True,
+                "journeyCompleted": False,
+                "journeyDate": today_ymd,
+                "statusMessage": "Arriving Bhivandi Road",
+                "stops": [
+                    {"s": "BSR", "n": "Vasai Road", "sd": "09:40", "p": "departed"},
+                    {"s": "BIRD", "n": "Bhivandi Road", "sa": "10:18", "sd": "10:19", "p": "upcoming"},
+                    {"s": "DIVA", "n": "Diva", "sa": "10:50", "p": "upcoming"},
+                ],
+            }
+        if clean_no == "20685":
+            if d == today_ymd:
+                return {
+                    "tn": "20685",
+                    "nm": "Gandhidham - KSR Bengaluru SF Express",
+                    "dl": "Not Running Today",
+                    "liveAvailable": False,
+                    "liveStatusReason": "not_running_on_date",
+                    "journeyDate": today_ymd,
+                    "stops": [
+                        {"s": "GIMB", "n": "Gandhidham Bg", "sd": "09:15", "p": "upcoming"},
+                        {"s": "SBC", "n": "KSR Bengaluru", "sa": "06:40", "p": "upcoming"},
+                    ],
+                }
+            if d == yest_ymd:
+                return {
+                    "tn": "20685",
+                    "nm": "Gandhidham - KSR Bengaluru SF Express",
+                    "dl": "7 min late",
+                    "cs": "NAG",
+                    "currentStationName": "Nagargali",
+                    "lu": f"{today_ymd}T10:45:00+05:30",
+                    "status": "late",
+                    "liveAvailable": True,
+                    "journeyCompleted": False,
+                    "journeyDate": yest_ymd,
+                    "statusMessage": "Passing Nagargali",
+                    "stops": [
+                        {"s": "GIMB", "n": "Gandhidham Bg", "sd": "09:15", "p": "departed"},
+                        {"s": "NAG", "n": "Nagargali", "sa": "10:38", "p": "passing"},
+                        {"s": "SBC", "n": "KSR Bengaluru", "sa": "06:40", "p": "upcoming"},
+                    ],
+                }
+        return None
 
+    monkeypatch.setattr(express_router, "fetch_live_raced", _fake_fetch_live)
 
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        r61001 = await client.get("/api/express/live/61001")
+        assert r61001.status_code == 200
+        b61001 = r61001.json()
+        assert b61001["tn"] == "61001"
+        assert b61001["nm"] == "Boisar - Diva"
+        assert b61001["cs"] == "BIRD"
+        assert b61001["journeyCompleted"] is False
 
+        r20685 = await client.get("/api/express/live/20685")
+        assert r20685.status_code == 200
+        b20685 = r20685.json()
+        assert b20685["liveAvailable"] is True
+        assert b20685["journeyDate"] == yest_ymd
+        assert b20685["cs"] == "NAG"
 
-
-
-
-
+        live_cache.clear()
+        s20685 = await client.get("/api/express/schedule/20685")
+        assert s20685.status_code == 200
+        assert len(s20685.json()["stops"]) >= 2
 
