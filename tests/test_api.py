@@ -4739,6 +4739,15 @@ def test_railradar_delayed_overnight_not_started_propagates_delay_and_fresh_lu()
                     "scheduledDeparture": "2026-12-31T00:04:00+05:30",
                     "distance": 4,
                 },
+                {
+                    "sequence": 3,
+                    "stationCode": "BVI",
+                    "stationName": "Borivali",
+                    "isHalt": True,
+                    "status": "upcoming",
+                    "scheduledArrival": "2026-12-31T00:32:00+05:30",
+                    "distance": 26,
+                },
             ],
         },
     }
@@ -4748,9 +4757,14 @@ def test_railradar_delayed_overnight_not_started_propagates_delay_and_fresh_lu()
         expected_date_key="2026-12-30",
     )
     assert parsed is not None
-    assert parsed["dl"] == "43 min late"
+    assert parsed["dl"] == "Right Time"
+    assert parsed["liveStatusReason"] == "not_started_yet"
     assert "12:40 AM" in parsed["statusMessage"]
     assert "43 min late" in parsed["statusMessage"]
+    assert parsed["stops"][1]["aa"] == "00:46"
+    assert parsed["stops"][1]["ad"] == "00:47"
+    assert parsed["stops"][2]["aa"] == "01:15"
+    assert parsed["stops"][2]["ad"] is None
     assert parsed["lu"] != "2026-12-30T23:57:00+05:30"
 
 

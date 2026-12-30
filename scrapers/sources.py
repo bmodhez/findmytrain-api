@@ -864,9 +864,20 @@ def _parse_railradar_live(
             diff_m = (ad_m - sd_m) % 1440
             if 0 < diff_m <= 720:
                 ns_delay_mins = diff_m
-        ns_delay_text = (
-            f"{ns_delay_mins} min late" if ns_delay_mins > 0 else "Right Time"
-        )
+        if ns_delay_mins > 0:
+            def _shift_hhmm(raw_hhmm: Optional[str], add_m: int) -> Optional[str]:
+                m = _hhmm_to_mins(raw_hhmm)
+                if m is None:
+                    return None
+                tot = (m + add_m) % 1440
+                return f"{tot // 60:02d}:{tot % 60:02d}"
+
+            for idx_u in range(1, len(stops)):
+                st_u = stops[idx_u]
+                if st_u.get("sa") and not st_u.get("aa"):
+                    st_u["aa"] = _shift_hhmm(st_u.get("sa"), ns_delay_mins)
+                if st_u.get("sd") and not st_u.get("ad"):
+                    st_u["ad"] = _shift_hhmm(st_u.get("sd"), ns_delay_mins)
         dep_12h = _format_hhmm_12h(stops[0].get("sd"))
         ad_12h = _format_hhmm_12h(stops[0].get("ad"))
         if ns_delay_mins > 0 and ad_12h:
@@ -885,10 +896,13 @@ def _parse_railradar_live(
                 if dep_12h
                 else f"Yet to start from {stops[0]['n']}"
             )
+        # Keep top-level dl='Right Time' for unstarted trains so existing app builds
+        # do not flip origin 'not_departed' into 'Departed', while shifted aa/ad ETAs
+        # still render exact delayed red times downstream.
         res = _enrich_payload(
             train_no=train_no,
             train_name=train_name,
-            delay_text=ns_delay_text,
+            delay_text="Right Time",
             stops=stops,
             current_station=stops[0]["s"],
             source_name="railradar",
