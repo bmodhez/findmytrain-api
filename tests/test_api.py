@@ -4827,3 +4827,18 @@ def test_delayed_not_started_90299_with_tracking_none_and_mumbai_9xxxx_skips_rai
     assert exp_specs[1] == "railyatri"
 
 
+def test_root_serves_html_for_browsers_and_json_for_api() -> None:
+    from fastapi.testclient import TestClient
+    from main import app
+
+    client = TestClient(app)
+    r_json = client.get("/", headers={"Accept": "application/json"})
+    assert r_json.status_code == 200
+    assert r_json.json()["service"] == "find-my-train-api"
+
+    r_html = client.get("/", headers={"Accept": "text/html,application/xhtml+xml"})
+    assert r_html.status_code == 200
+    assert "text/html" in (r_html.headers.get("content-type") or "")
+    assert "Find My Train" in r_html.text
+
+

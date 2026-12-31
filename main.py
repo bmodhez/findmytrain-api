@@ -9,10 +9,10 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator, Dict
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 
 try:
     from fastapi.responses import ORJSONResponse as DefaultResponseClass
@@ -78,15 +78,19 @@ app.include_router(legal.router)
 app.include_router(debug.router)
 
 
-@app.get("/")
-async def root() -> Dict[str, Any]:
-    """Root service metadata."""
-    return {
-        "service": "find-my-train-api",
-        "version": "2.0.0",
-        "trains_indexed": len(store.trains_by_no),
-        "stations_indexed": len(store.stations_by_code),
-    }
+@app.get("/", response_model=None)
+async def root(accept: str = Header(default="")) -> Any:
+    """Serve landing site HTML to browsers and service metadata JSON to API callers."""
+    if "text/html" in (accept or "").lower():
+        return await legal.site_home()
+    return JSONResponse(
+        {
+            "service": "find-my-train-api",
+            "version": "2.0.0",
+            "trains_indexed": len(store.trains_by_no),
+            "stations_indexed": len(store.stations_by_code),
+        }
+    )
 
 
 _PRIVACY_HTML = """<!DOCTYPE html>
