@@ -4842,3 +4842,20 @@ def test_root_serves_html_for_browsers_and_json_for_api() -> None:
     assert "Find My Train" in r_html.text
 
 
+def test_station_master_includes_srinagar_kashmir_usbrl_and_major_hubs() -> None:
+    from fastapi.testclient import TestClient
+    from main import app
+
+    client = TestClient(app)
+    r_srinagar = client.get("/api/stations/search", params={"q": "srinagar"})
+    assert r_srinagar.status_code == 200
+    codes = {s["code"] for s in r_srinagar.json()["stations"]}
+    assert {"SINA", "SNAR"}.issubset(codes)
+
+    r_bundle = client.get("/api/data/stations-bundle")
+    assert r_bundle.status_code == 200
+    all_codes = {s["code"] for s in r_bundle.json()["stations"]}
+    for expected in ("SINA", "BRML", "BDGM", "BAHL", "REAI", "QG", "AYC", "PRYJ", "RKMP", "EKNR", "CSMT", "URAN"):
+        assert expected in all_codes
+
+
