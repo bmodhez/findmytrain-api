@@ -14,13 +14,13 @@ from typing import Any, Awaitable, Callable, Dict, Optional, Tuple
 from cachetools import TTLCache
 
 LIVE_CACHE_HEADERS: Dict[str, str] = {
-    "Cache-Control": "public, max-age=5, s-maxage=12, stale-while-revalidate=15",
-    "CDN-Cache-Control": "public, max-age=12, stale-while-revalidate=15",
+    "Cache-Control": "public, max-age=8, s-maxage=15, stale-while-revalidate=20",
+    "CDN-Cache-Control": "public, max-age=15, stale-while-revalidate=20",
 }
 
 LOCAL_LIVE_CACHE_HEADERS: Dict[str, str] = {
-    "Cache-Control": "public, max-age=3, s-maxage=4, stale-while-revalidate=6",
-    "CDN-Cache-Control": "public, max-age=4, stale-while-revalidate=6",
+    "Cache-Control": "public, max-age=4, s-maxage=6, stale-while-revalidate=10",
+    "CDN-Cache-Control": "public, max-age=6, stale-while-revalidate=10",
 }
 
 STATIC_CACHE_HEADERS: Dict[str, str] = {

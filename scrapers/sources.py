@@ -825,12 +825,22 @@ def _parse_railradar_live(
     if run_status == "not-started":
         dep_mins = _hhmm_to_mins(stops[0].get("sd"))
         now_mins = now_ist.hour * 60 + now_ist.minute
+        raw_delay_ns = data.get("delayMinutes")
+        explicit_delay_ns = (
+            int(round(float(raw_delay_ns)))
+            if isinstance(raw_delay_ns, (int, float))
+            else 0
+        )
+        has_explicit_delay_or_exp_dep = (
+            explicit_delay_ns > 0 or bool(stops[0].get("ad"))
+        )
         if (
             (not expected_date_key or expected_date_key == today_key)
             and tracking_mode == "none"
             and observed_count == 0
             and dep_mins is not None
             and now_mins > dep_mins + 10
+            and not has_explicit_delay_or_exp_dep
         ):
             res = _enrich_payload(
                 train_no=train_no,
@@ -852,12 +862,7 @@ def _parse_railradar_live(
         stops[0]["p"] = "not_departed"
         for i in range(1, len(stops)):
             stops[i]["p"] = "upcoming"
-        raw_delay_ns = data.get("delayMinutes")
-        ns_delay_mins = (
-            int(round(float(raw_delay_ns)))
-            if isinstance(raw_delay_ns, (int, float))
-            else 0
-        )
+        ns_delay_mins = explicit_delay_ns
         sd_m = _hhmm_to_mins(stops[0].get("sd"))
         ad_m = _hhmm_to_mins(stops[0].get("ad"))
         if ns_delay_mins <= 0 and sd_m is not None and ad_m is not None:
@@ -2337,10 +2342,12 @@ def _adapter_specs(
 
     if is_local:
         _add_railradar()
-        _add_railyatri()
+        # Mumbai 9xxxx EMUs always fail RailYatri timetable matching; keep it for 6xxxx MEMUs/debug.
+        if for_debug or not clean_no.startswith("9"):
+            _add_railyatri()
     else:
-        _add_railyatri()
         _add_railradar()
+        _add_railyatri()
 
     # ConfirmTkt SSR serves today's Express departure instance without date query support.
     if for_debug or (not is_local and day_diff == 0):

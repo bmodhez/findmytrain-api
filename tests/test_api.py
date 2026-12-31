@@ -2721,7 +2721,8 @@ async def test_cross_verify_beats_stuck_feed_and_source_health_demotes_broken_pr
         is_local=True,
         available_sources=["railradar", "railyatri", "confirmtkt_ssr", "runningstatus_in"],
     )
-    assert exp_delays_after_loc_mismatch["railyatri"] == 0.0
+    assert exp_delays_after_loc_mismatch["railradar"] == 0.0
+    assert exp_delays_after_loc_mismatch["railyatri"] == 0.25
     assert loc_delays_after_loc_mismatch["railradar"] == 0.0
     assert loc_delays_after_loc_mismatch["railyatri"] >= 1.8
 
@@ -4766,5 +4767,63 @@ def test_railradar_delayed_overnight_not_started_propagates_delay_and_fresh_lu()
     assert parsed["stops"][2]["aa"] == "01:15"
     assert parsed["stops"][2]["ad"] is None
     assert parsed["lu"] != "2026-12-30T23:57:00+05:30"
+
+
+def test_delayed_not_started_90299_with_tracking_none_and_mumbai_9xxxx_skips_railyatri() -> None:
+    import json
+    from datetime import datetime
+    from scrapers.sources import _IST, _adapter_specs, _parse_railradar_live
+
+    today_key = datetime.now(_IST).strftime("%Y-%m-%d")
+    payload_90299 = {
+        "success": True,
+        "data": {
+            "trainNumber": "90299",
+            "trainName": "Churchgate - Borivali Slow",
+            "status": "not-started",
+            "trackingMode": "none",
+            "isLive": True,
+            "delayMinutes": 38,
+            "startDate": today_key,
+            "route": [
+                {
+                    "sequence": 1,
+                    "stationCode": "CCG",
+                    "stationName": "Churchgate",
+                    "isHalt": True,
+                    "status": "at-station",
+                    "scheduledDeparture": f"{today_key}T00:05:00+05:30",
+                    "distance": 0,
+                },
+                {
+                    "sequence": 2,
+                    "stationCode": "MEL",
+                    "stationName": "Marine Lines",
+                    "isHalt": True,
+                    "status": "upcoming",
+                    "scheduledArrival": f"{today_key}T00:08:00+05:30",
+                    "scheduledDeparture": f"{today_key}T00:09:00+05:30",
+                    "distance": 2,
+                },
+            ],
+        },
+    }
+    parsed = _parse_railradar_live(
+        json.dumps(payload_90299),
+        "90299",
+        expected_date_key=today_key,
+    )
+    assert parsed is not None
+    assert parsed["liveAvailable"] is True
+    assert parsed["liveStatusReason"] == "not_started_yet"
+    assert parsed["dl"] == "Right Time"
+    assert "38 min late" in parsed["statusMessage"]
+    assert parsed["stops"][1]["aa"] == "00:46"
+
+    local_specs = [name for name, _ in _adapter_specs("90301", datetime.now(_IST))]
+    assert local_specs == ["railradar"]
+    exp_specs = [name for name, _ in _adapter_specs("12951", datetime.now(_IST))]
+    assert exp_specs[0] == "railradar"
+    assert exp_specs[1] == "railyatri"
 
 

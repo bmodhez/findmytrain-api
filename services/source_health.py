@@ -17,8 +17,8 @@ BASE_PRIORITY_LOCAL: Tuple[str, ...] = (
     "runningstatus_in",
 )
 BASE_PRIORITY_EXPRESS: Tuple[str, ...] = (
-    "railyatri",
     "railradar",
+    "railyatri",
     "confirmtkt_ssr",
     "runningstatus_in",
 )

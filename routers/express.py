@@ -324,6 +324,12 @@ async def get_live_status(
     )
 
     async def _fetch_live_or_fallback() -> Optional[Dict[str, Any]]:
+        loop = asyncio.get_running_loop()
+        budget_deadline = loop.time() + 7.5
+
+        def _rem(cap: float) -> float:
+            return max(0.0, min(cap, budget_deadline - loop.time()))
+
         runs_local_today, _, _ = store.check_local_running_day(
             clean_no, journey_dt.weekday()
         )
@@ -353,12 +359,14 @@ async def get_live_status(
                 relay_prefetch = None
 
         if live is not None and live.get("liveAvailable"):
-            if is_local_train:
+            if is_local_train and _rem(2.5) >= 0.4:
                 live = await _maybe_chain_continuing_memu(clean_no, live, journey_dt)
             if _is_crowd_relay_ahead_of_official(live, relay_prefetch):
                 return _merge_ahead_crowd_relay(live, relay_prefetch)  # type: ignore[arg-type]
             if _is_official_live_stale(live, max_age_seconds=180):
-                relay = relay_prefetch or await _try_crowd_relay_fallback(clean_no, date_key)
+                relay = relay_prefetch
+                if relay is None and _rem(0.8) >= 0.25:
+                    relay = await _try_crowd_relay_fallback(clean_no, date_key)
                 if isinstance(relay, dict) and relay.get("liveAvailable"):
                     return relay
             return live
@@ -371,11 +379,11 @@ async def get_live_status(
                 ("19217", "19017"),
                 ("19218", "19018"),
             ) if v == clean_no), clean_no)
-        if alt_no != clean_no:
+        if alt_no != clean_no and _rem(2.8) >= 0.5:
             try:
                 alt_live = await asyncio.wait_for(
                     fetch_live_raced(alt_no, journey_dt),
-                    timeout=3.5,
+                    timeout=_rem(2.8),
                 )
             except Exception:
                 alt_live = None
@@ -384,7 +392,9 @@ async def get_live_status(
                 if _is_crowd_relay_ahead_of_official(alt_live, relay_prefetch):
                     return _merge_ahead_crowd_relay(alt_live, relay_prefetch)  # type: ignore[arg-type]
                 if _is_official_live_stale(alt_live, max_age_seconds=180):
-                    relay = relay_prefetch or await _try_crowd_relay_fallback(clean_no, date_key)
+                    relay = relay_prefetch
+                    if relay is None and _rem(0.8) >= 0.25:
+                        relay = await _try_crowd_relay_fallback(clean_no, date_key)
                     if isinstance(relay, dict) and relay.get("liveAvailable"):
                         return relay
                 return alt_live
@@ -402,6 +412,7 @@ async def get_live_status(
                 "discontinued_special_train",
                 "invalid_train_number",
             )
+            and _rem(3.5) >= 0.6
         ):
             yest_dt = journey_dt - timedelta(days=1)
             yest_runs, _, _ = store.check_running_day(clean_no, yest_dt.weekday())
@@ -409,7 +420,7 @@ async def get_live_status(
                 try:
                     yest_live = await asyncio.wait_for(
                         fetch_live_raced(clean_no, yest_dt),
-                        timeout=4.5,
+                        timeout=_rem(3.5),
                     )
                 except Exception:
                     yest_live = None
@@ -428,18 +439,21 @@ async def get_live_status(
             if isinstance(not_running, dict):
                 return not_running
         if live_reason not in ("cancelled", "not_running_on_date"):
-            relay = relay_prefetch or await _try_crowd_relay_fallback(clean_no, date_key)
+            relay = relay_prefetch
+            if relay is None and _rem(0.8) >= 0.25:
+                relay = await _try_crowd_relay_fallback(clean_no, date_key)
             if isinstance(relay, dict) and relay.get("liveAvailable"):
                 return relay
-            try:
-                crowd_fb = await asyncio.wait_for(
-                    run_in_mongo_executor(build_crowd_live_train_status, clean_no, date_key),
-                    timeout=0.9,
-                )
-            except Exception:
-                crowd_fb = None
-            if isinstance(crowd_fb, dict) and crowd_fb.get("liveAvailable"):
-                return crowd_fb
+            if _rem(0.6) >= 0.25:
+                try:
+                    crowd_fb = await asyncio.wait_for(
+                        run_in_mongo_executor(build_crowd_live_train_status, clean_no, date_key),
+                        timeout=_rem(0.6),
+                    )
+                except Exception:
+                    crowd_fb = None
+                if isinstance(crowd_fb, dict) and crowd_fb.get("liveAvailable"):
+                    return crowd_fb
         if live is not None:
             if static_payload is not None and live.get("liveStatusReason"):
                 # Preserve exact full schedule while surfacing diagnosed unavailability reason

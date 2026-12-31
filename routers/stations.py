@@ -30,7 +30,7 @@ _BOARD_CACHE: TTLCache[Tuple[str, Tuple[str, ...], bool], Dict[str, Any]] = TTLC
 _BOARD_INFLIGHT: Dict[Tuple[str, Tuple[str, ...], bool], asyncio.Future[Dict[str, Any]]] = {}
 _LINE_SNAPSHOT_CACHE: TTLCache[str, Dict[str, Any]] = TTLCache(
     maxsize=16,
-    ttl=25,
+    ttl=35,
 )
 _LINE_SNAPSHOT_STALE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
 _LINE_REFRESH_TASKS: Dict[str, asyncio.Task[None]] = {}
@@ -439,7 +439,7 @@ async def get_local_station_board(
                         return tn, await _fetch_live_for_board(tn, today_ist)
 
                 tasks = [asyncio.create_task(_bounded_probe(tn)) for tn in to_probe]
-                done, pending = await asyncio.wait(tasks, timeout=8.5)
+                done, pending = await asyncio.wait(tasks, timeout=5.5)
                 for finished in done:
                     if finished.cancelled():
                         continue
@@ -859,10 +859,10 @@ async def _refresh_line_snapshot_bg(
     refreshed: Dict[str, Dict[str, Any]] = {}
 
     async def _probe_one(tn: str) -> None:
-        if _both_local_sources_down():
+        if _both_local_sources_down() or is_railradar_rate_limited():
             return
         async with sem:
-            if _both_local_sources_down():
+            if _both_local_sources_down() or is_railradar_rate_limited():
                 return
             try:
                 val = await _fetch_live_for_board(tn, today_ist)
@@ -872,11 +872,11 @@ async def _refresh_line_snapshot_bg(
                 raise
             except Exception:
                 pass
-            await asyncio.sleep(0.80)
+            await asyncio.sleep(0.45)
 
     try:
-        for tn in train_nos[:44]:
-            if _both_local_sources_down():
+        for tn in train_nos[:48]:
+            if _both_local_sources_down() or is_railradar_rate_limited():
                 break
             await _probe_one(tn)
         today_dt = datetime.now(_IST)
@@ -932,13 +932,13 @@ async def get_local_line_snapshot(
     def _schedule_bg_refresh(active_list: List[str], uncached_list: List[str]) -> None:
         last_warm = _LINE_LAST_WARMED_MONO.get(line_slug, 0.0)
         if (
-            (now_mono - last_warm) >= 85.0
+            (now_mono - last_warm) >= 60.0
         ) and line_slug not in _LINE_REFRESH_TASKS:
             _LINE_LAST_WARMED_MONO[line_slug] = now_mono
             base_list = uncached_list if uncached_list else active_list
             # Probe only 2 canary trains while upstream feeds are down/rate-limited to prevent 429 storms.
             throttled = _both_local_sources_down() or is_railradar_rate_limited()
-            to_warm = base_list[:2] if throttled else base_list[:20]
+            to_warm = base_list[:2] if throttled else base_list[:40]
             _LINE_REFRESH_TASKS[line_slug] = asyncio.create_task(
                 _refresh_line_snapshot_bg(line_slug, datetime.now(_IST).strftime("%Y-%m-%d"), to_warm)
             )
@@ -949,22 +949,22 @@ async def get_local_line_snapshot(
         today_ist = today_dt.strftime("%Y-%m-%d")
         active_trains, _ = _collect_active_line_trains(line_slug, today_dt)
         uncached_check = [
-            tn for tn in active_trains[:20]
+            tn for tn in active_trains[:40]
             if live_cache.get_cached((tn, today_ist)) is None
             and live_cache.get_completed((tn, today_ist)) is None
         ]
-        if (now_mono - _LINE_LAST_WARMED_MONO.get(line_slug, 0.0)) >= 85.0:
-            _schedule_bg_refresh(active_trains, uncached_check or active_trains[:20])
+        if (now_mono - _LINE_LAST_WARMED_MONO.get(line_slug, 0.0)) >= 60.0:
+            _schedule_bg_refresh(active_trains, uncached_check or active_trains[:40])
         response.headers["Cache-Control"] = "public, max-age=15, s-maxage=25, stale-while-revalidate=30"
         response.headers["CDN-Cache-Control"] = "public, s-maxage=25, stale-while-revalidate=30"
         return cached
 
-    # Serve rich stale snapshot (<120s old) immediately while refreshing in background,
+    # Serve rich stale snapshot (<150s old) immediately while refreshing in background,
     # avoiding collapsing back down to a sparse cold seed.
     stale_entry = _LINE_SNAPSHOT_STALE.get(line_slug)
     if stale_entry is not None:
         stale_ts, stale_payload = stale_entry
-        if (now_mono - stale_ts) <= 120.0 and (stale_payload.get("liveCount") or 0) > 8:
+        if (now_mono - stale_ts) <= 150.0 and (stale_payload.get("liveCount") or 0) > 8:
             today_dt = datetime.now(_IST)
             active_trains, _ = _collect_active_line_trains(line_slug, today_dt)
             _schedule_bg_refresh(active_trains, active_trains[:44])
