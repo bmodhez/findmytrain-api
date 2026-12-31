@@ -222,6 +222,24 @@ def _clean_live_station_name(raw: Any) -> str:
     return text
 
 
+def _extract_effective_delay(live: Optional[Dict[str, Any]], dl_raw: str) -> Optional[int]:
+    """Extract delay minutes from `dl`, falling back to `N min late` in `statusMessage`."""
+    delay_min = _extract_delay_minutes(dl_raw)
+    if delay_min is not None and delay_min > 0:
+        return delay_min
+    if isinstance(live, dict):
+        msg = str(live.get("statusMessage") or "")
+        m = re.search(r"(\d+)\s*min(?:ute)?s?\s*late", msg, re.IGNORECASE)
+        if m:
+            try:
+                val = int(m.group(1))
+                if val > 0:
+                    return val
+            except Exception:
+                pass
+    return delay_min
+
+
 def _build_local_live_location_text(
     live: Optional[Dict[str, Any]],
     stops: List[Dict[str, Any]],
@@ -230,12 +248,18 @@ def _build_local_live_location_text(
     if not isinstance(live, dict) or not live.get("liveAvailable") or not stops:
         return None
     reason = str(live.get("liveStatusReason") or "").strip().lower()
-    if reason == "not_started_yet":
-        return None
     msg_low = str(live.get("statusMessage") or "").strip().lower()
-    if msg_low.startswith(("yet to start", "not started", "cancelled")):
+    if "cancel" in str(live.get("dl") or "").lower() or msg_low.startswith("cancelled"):
         return None
-    if "cancel" in str(live.get("dl") or "").lower():
+    if reason == "not_started_yet" or msg_low.startswith(("yet to start", "not started")):
+        eff_delay = delay_min
+        if eff_delay is None or eff_delay <= 0:
+            eff_delay = _extract_effective_delay(live, str(live.get("dl") or ""))
+        if eff_delay is not None and eff_delay >= 3:
+            origin_name = _clean_live_station_name(stops[0].get("n") or stops[0].get("s") or "")
+            if origin_name:
+                return f"Starts {origin_name} • {eff_delay} min Late"
+            return f"Yet to start • {eff_delay} min Late"
         return None
 
     passed_states = {"departed", "arrived", "passing", "destination_reached"}
@@ -432,7 +456,7 @@ async def get_local_station_board(
                     to_probe.append(tn)
 
             if to_probe:
-                sem = asyncio.Semaphore(4)
+                sem = asyncio.Semaphore(6)
 
                 async def _bounded_probe(tn: str) -> Tuple[str, Optional[Dict[str, Any]]]:
                     async with sem:
@@ -454,6 +478,9 @@ async def get_local_station_board(
                     for leftover in pending:
                         leftover.cancel()
                     await asyncio.gather(*pending, return_exceptions=True)
+
+            if live_by_train:
+                _publish_live_to_line_snapshots(live_by_train)
 
         try:
             consensus_platforms = await asyncio.wait_for(consensus_task, timeout=1.5)
@@ -540,7 +567,7 @@ async def get_local_station_board(
             )
             if is_cancelled:
                 is_live = False
-            delay_min = _extract_delay_minutes(dl_raw) if is_live else None
+            delay_min = _extract_effective_delay(live, dl_raw) if is_live else None
             stop_state = (
                 str(matched_stop.get("p") or "").lower()
                 if valid_route_match and matched_stop
@@ -715,10 +742,13 @@ def _collect_active_line_trains(
         adj_cur = cur_min + 1440 if (cur_min < 240 and dep >= 1200) else cur_min
         if (dep - 45) <= adj_cur <= (arr + 35):
             # Rank actively running trains by closeness to start, midpoint, or arrival
-            # so long Virar/Dahanu fast locals stay visible through Bandra/Dadar.
+            # so long Virar/Dahanu fast locals stay visible through Bandra/Dadar, while
+            # trains departing from origin within 20 min also get warmed early.
             mid = (dep + arr) // 2
             if dep <= adj_cur <= arr:
                 dist = min(abs(adj_cur - dep), abs(adj_cur - mid), abs(adj_cur - arr))
+            elif (dep - 20) <= adj_cur < dep:
+                dist = 500 + (dep - adj_cur)
             elif adj_cur > arr:
                 dist = 5000 + (adj_cur - arr)
             else:
@@ -750,6 +780,139 @@ async def _get_known_cancelled_local_map() -> Dict[str, Dict[str, Any]]:
     return cancelled_map
 
 
+def _build_snapshot_entry(
+    tn: str,
+    live: Optional[Dict[str, Any]],
+    feed_cancel: Optional[Dict[str, Any]] = None,
+) -> Optional[Dict[str, Any]]:
+    """Build a compact snapshot entry for a single live or cancelled local train."""
+    if not isinstance(live, dict) and feed_cancel is None:
+        return None
+    stops = (
+        live.get("stops")
+        if isinstance(live, dict) and isinstance(live.get("stops"), list)
+        else []
+    )
+    is_live = bool(isinstance(live, dict) and live.get("liveAvailable")) and bool(stops)
+    dl_raw = str(live.get("dl") or "").strip() if isinstance(live, dict) else ""
+    reason_raw = (
+        str(live.get("liveStatusReason") or "").strip().lower()
+        if isinstance(live, dict)
+        else ""
+    )
+    status_raw = (
+        str(live.get("status") or "").strip().lower()
+        if isinstance(live, dict)
+        else ""
+    )
+    is_cancelled = (
+        feed_cancel is not None
+        or reason_raw == "cancelled"
+        or status_raw == "cancelled"
+        or "cancel" in dl_raw.lower()
+    )
+    if is_cancelled:
+        is_live = False
+    delay_min = _extract_effective_delay(live, dl_raw) if is_live else None
+    if not is_live and not is_cancelled:
+        return None
+
+    local_meta = store.local_trains_by_no.get(tn) or {}
+    stop_platforms: Dict[str, str] = {}
+    for st in stops:
+        if not isinstance(st, dict):
+            continue
+        sc = str(st.get("s") or "").strip().upper()
+        pf = platform_store.sanitize_platform(st.get("pf"))
+        if sc and pf:
+            stop_platforms[sc] = pf
+
+    status = "cancelled" if is_cancelled else (
+        "delayed" if (delay_min is not None and delay_min > 0) else "on_time"
+    )
+    delay_text = (
+        "Cancelled"
+        if is_cancelled
+        else (f"{delay_min} min late" if delay_min and delay_min > 0 else "On time")
+    )
+    return {
+        "trainNo": tn,
+        "platform": None,
+        "stopPlatforms": stop_platforms,
+        "origin": (
+            (str(stops[0].get("n") or "").strip() if stops else None)
+            or local_meta.get("from_station")
+        ),
+        "destination": (
+            (str(stops[-1].get("n") or "").strip() if stops else None)
+            or local_meta.get("to_station")
+        ),
+        "delayMinutes": delay_min,
+        "status": status,
+        "delayText": delay_text,
+        "liveLocationText": (
+            str((feed_cancel or {}).get("message") or "Train service cancelled").strip()
+            if is_cancelled
+            else _build_local_live_location_text(live, stops, delay_min)
+        ),
+        "liveAvailable": is_live,
+    }
+
+
+def _publish_live_to_line_snapshots(live_by_train: Dict[str, Dict[str, Any]]) -> None:
+    """Propagate newly probed board trains into in-memory line snapshots immediately."""
+    for tn, live in live_by_train.items():
+        if not isinstance(live, dict):
+            continue
+        meta = store.local_trains_by_no.get(tn)
+        if not isinstance(meta, dict):
+            continue
+        t_line = str(meta.get("line") or "").strip().lower()
+        if not t_line:
+            continue
+        entry = _build_snapshot_entry(tn, live)
+        if entry is None:
+            continue
+        for slug in (t_line, "all"):
+            cached = _LINE_SNAPSHOT_CACHE.get(slug)
+            if isinstance(cached, dict) and isinstance(cached.get("entries"), dict):
+                cached["entries"][tn] = entry
+                cached["liveCount"] = len(cached["entries"])
+            stale = _LINE_SNAPSHOT_STALE.get(slug)
+            if stale is not None and isinstance(stale[1], dict) and isinstance(stale[1].get("entries"), dict):
+                stale[1]["entries"][tn] = entry
+                stale[1]["liveCount"] = len(stale[1]["entries"])
+
+
+def _merge_live_cache_into_snapshot(
+    payload: Dict[str, Any],
+    active_trains: List[str],
+    today_ist: str,
+) -> Dict[str, Any]:
+    """Overlay newly warmed `live_cache` entries onto a cached snapshot in <0.5ms RAM."""
+    raw_entries = payload.get("entries")
+    entries = dict(raw_entries) if isinstance(raw_entries, dict) else {}
+    added = False
+    for tn in active_trains:
+        existing = entries.get(tn)
+        if isinstance(existing, dict) and (existing.get("liveAvailable") or existing.get("status") == "cancelled"):
+            continue
+        warm = live_cache.get_cached((tn, today_ist)) or live_cache.get_completed((tn, today_ist))
+        if not isinstance(warm, dict):
+            continue
+        merged_entry = _build_snapshot_entry(tn, warm)
+        if merged_entry is not None:
+            entries[tn] = merged_entry
+            added = True
+    if not added:
+        return payload
+    updated = dict(payload)
+    updated["entries"] = entries
+    updated["liveCount"] = len(entries)
+    updated["activeCount"] = len(active_trains)
+    return updated
+
+
 def _build_line_snapshot_payload(
     line_slug: str,
     today_dt: datetime,
@@ -761,79 +924,9 @@ def _build_line_snapshot_payload(
     entries: Dict[str, Dict[str, Any]] = {}
     cancelled_feed_map = cancelled_feed_map or {}
     for tn in active_trains:
-        live = live_by_train.get(tn)
-        feed_cancel = cancelled_feed_map.get(tn)
-        if not isinstance(live, dict) and feed_cancel is None:
-            continue
-        stops = (
-            live.get("stops")
-            if isinstance(live, dict) and isinstance(live.get("stops"), list)
-            else []
-        )
-        is_live = bool(isinstance(live, dict) and live.get("liveAvailable")) and bool(stops)
-        dl_raw = str(live.get("dl") or "").strip() if isinstance(live, dict) else ""
-        reason_raw = (
-            str(live.get("liveStatusReason") or "").strip().lower()
-            if isinstance(live, dict)
-            else ""
-        )
-        status_raw = (
-            str(live.get("status") or "").strip().lower()
-            if isinstance(live, dict)
-            else ""
-        )
-        is_cancelled = (
-            feed_cancel is not None
-            or reason_raw == "cancelled"
-            or status_raw == "cancelled"
-            or "cancel" in dl_raw.lower()
-        )
-        if is_cancelled:
-            is_live = False
-        delay_min = _extract_delay_minutes(dl_raw) if is_live else None
-        if not is_live and not is_cancelled:
-            continue
-
-        local_meta = store.local_trains_by_no.get(tn) or {}
-        stop_platforms: Dict[str, str] = {}
-        for st in stops:
-            if not isinstance(st, dict):
-                continue
-            sc = str(st.get("s") or "").strip().upper()
-            pf = platform_store.sanitize_platform(st.get("pf"))
-            if sc and pf:
-                stop_platforms[sc] = pf
-
-        status = "cancelled" if is_cancelled else (
-            "delayed" if (delay_min is not None and delay_min > 0) else "on_time"
-        )
-        delay_text = (
-            "Cancelled"
-            if is_cancelled
-            else (f"{delay_min} min late" if delay_min and delay_min > 0 else "On time")
-        )
-        entries[tn] = {
-            "trainNo": tn,
-            "platform": None,
-            "stopPlatforms": stop_platforms,
-            "origin": (
-                (str(stops[0].get("n") or "").strip() if stops else None)
-                or local_meta.get("from_station")
-            ),
-            "destination": (
-                (str(stops[-1].get("n") or "").strip() if stops else None)
-                or local_meta.get("to_station")
-            ),
-            "delayMinutes": delay_min,
-            "status": status,
-            "delayText": delay_text,
-            "liveLocationText": (
-                str((feed_cancel or {}).get("message") or "Train service cancelled").strip()
-                if is_cancelled
-                else _build_local_live_location_text(live, stops, delay_min)
-            ),
-            "liveAvailable": is_live,
-        }
+        entry = _build_snapshot_entry(tn, live_by_train.get(tn), cancelled_feed_map.get(tn))
+        if entry is not None:
+            entries[tn] = entry
 
     snap = sync_broker.snapshot()
     return {
@@ -872,10 +965,10 @@ async def _refresh_line_snapshot_bg(
                 raise
             except Exception:
                 pass
-            await asyncio.sleep(0.45)
+            await asyncio.sleep(0.38)
 
     try:
-        for tn in train_nos[:48]:
+        for tn in train_nos[:60]:
             if _both_local_sources_down() or is_railradar_rate_limited():
                 break
             await _probe_one(tn)
@@ -938,7 +1031,7 @@ async def get_local_line_snapshot(
             base_list = uncached_list if uncached_list else active_list
             # Probe only 2 canary trains while upstream feeds are down/rate-limited to prevent 429 storms.
             throttled = _both_local_sources_down() or is_railradar_rate_limited()
-            to_warm = base_list[:2] if throttled else base_list[:40]
+            to_warm = base_list[:2] if throttled else base_list[:55]
             _LINE_REFRESH_TASKS[line_slug] = asyncio.create_task(
                 _refresh_line_snapshot_bg(line_slug, datetime.now(_IST).strftime("%Y-%m-%d"), to_warm)
             )
@@ -948,15 +1041,20 @@ async def get_local_line_snapshot(
         today_dt = datetime.now(_IST)
         today_ist = today_dt.strftime("%Y-%m-%d")
         active_trains, _ = _collect_active_line_trains(line_slug, today_dt)
+        merged_cached = _merge_live_cache_into_snapshot(cached, active_trains, today_ist)
+        if merged_cached is not cached:
+            _LINE_SNAPSHOT_CACHE[line_slug] = merged_cached
+            _LINE_SNAPSHOT_STALE[line_slug] = (now_mono, merged_cached)
+            cached = merged_cached
         uncached_check = [
-            tn for tn in active_trains[:40]
+            tn for tn in active_trains[:55]
             if live_cache.get_cached((tn, today_ist)) is None
             and live_cache.get_completed((tn, today_ist)) is None
         ]
         if (now_mono - _LINE_LAST_WARMED_MONO.get(line_slug, 0.0)) >= 60.0:
-            _schedule_bg_refresh(active_trains, uncached_check or active_trains[:40])
-        response.headers["Cache-Control"] = "public, max-age=15, s-maxage=25, stale-while-revalidate=30"
-        response.headers["CDN-Cache-Control"] = "public, s-maxage=25, stale-while-revalidate=30"
+            _schedule_bg_refresh(active_trains, uncached_check or active_trains[:55])
+        response.headers["Cache-Control"] = "public, max-age=15, s-maxage=15, stale-while-revalidate=20"
+        response.headers["CDN-Cache-Control"] = "public, s-maxage=15, stale-while-revalidate=20"
         return cached
 
     # Serve rich stale snapshot (<150s old) immediately while refreshing in background,
@@ -966,11 +1064,13 @@ async def get_local_line_snapshot(
         stale_ts, stale_payload = stale_entry
         if (now_mono - stale_ts) <= 150.0 and (stale_payload.get("liveCount") or 0) > 8:
             today_dt = datetime.now(_IST)
+            today_ist = today_dt.strftime("%Y-%m-%d")
             active_trains, _ = _collect_active_line_trains(line_slug, today_dt)
-            _schedule_bg_refresh(active_trains, active_trains[:44])
-            response.headers["Cache-Control"] = "public, max-age=15, s-maxage=25, stale-while-revalidate=30"
-            response.headers["CDN-Cache-Control"] = "public, s-maxage=25, stale-while-revalidate=30"
-            return stale_payload
+            merged_stale = _merge_live_cache_into_snapshot(stale_payload, active_trains, today_ist)
+            _schedule_bg_refresh(active_trains, active_trains[:55])
+            response.headers["Cache-Control"] = "public, max-age=15, s-maxage=15, stale-while-revalidate=20"
+            response.headers["CDN-Cache-Control"] = "public, s-maxage=15, stale-while-revalidate=20"
+            return merged_stale
 
     today_dt = datetime.now(_IST)
     today_ist = today_dt.strftime("%Y-%m-%d")
@@ -1033,8 +1133,8 @@ async def get_local_line_snapshot(
     if payload.get("entries") and not sparse_cold_seed:
         _LINE_SNAPSHOT_CACHE[line_slug] = payload
         _LINE_SNAPSHOT_STALE[line_slug] = (now_mono, payload)
-        response.headers["Cache-Control"] = "public, max-age=15, s-maxage=25, stale-while-revalidate=30"
-        response.headers["CDN-Cache-Control"] = "public, s-maxage=25, stale-while-revalidate=30"
+        response.headers["Cache-Control"] = "public, max-age=15, s-maxage=15, stale-while-revalidate=20"
+        response.headers["CDN-Cache-Control"] = "public, s-maxage=15, stale-while-revalidate=20"
     else:
         response.headers["Cache-Control"] = "no-store"
         response.headers["CDN-Cache-Control"] = "no-store"

@@ -4176,7 +4176,7 @@ def test_local_line_snapshot_returns_cached_entries_and_stop_platforms():
     client = TestClient(app)
     resp = client.get("/api/stations/line-snapshot/western")
     assert resp.status_code == 200
-    assert "s-maxage=25" in (resp.headers.get("cdn-cache-control") or "")
+    assert "s-maxage=15" in (resp.headers.get("cdn-cache-control") or "")
     body = resp.json()
     assert body["line"] == "western"
     assert sample_tn in body["entries"]
@@ -4857,5 +4857,101 @@ def test_station_master_includes_srinagar_kashmir_usbrl_and_major_hubs() -> None
     all_codes = {s["code"] for s in r_bundle.json()["stations"]}
     for expected in ("SINA", "BRML", "BDGM", "BAHL", "REAI", "QG", "AYC", "PRYJ", "RKMP", "EKNR", "CSMT", "URAN"):
         assert expected in all_codes
+
+
+def test_line_snapshot_merges_live_cache_from_other_users_and_origin_ranking() -> None:
+    from datetime import datetime
+    from fastapi.testclient import TestClient
+    from main import app
+    from routers import stations as stations_router
+    from services.live_cache import live_cache
+    from services.store import store
+
+    store.ensure_loaded()
+    today_dt = datetime.now(stations_router._IST)
+    today_ist = today_dt.strftime("%Y-%m-%d")
+    active_trains, _ = stations_router._collect_active_line_trains("western", today_dt)
+    assert active_trains, "Expected active western line trains in current IST window"
+    target_tn = active_trains[0]
+    meta = store.local_trains_by_no[target_tn]
+
+    saved_cache = stations_router._LINE_SNAPSHOT_CACHE.get("western")
+    saved_stale = stations_router._LINE_SNAPSHOT_STALE.get("western")
+    saved_last_warmed = stations_router._LINE_LAST_WARMED_MONO.get("western")
+    try:
+        # Simulate User 1 having seeded a cached snapshot WITHOUT target_tn,
+        # then User 1's /local-board probe warming live_cache for target_tn.
+        stations_router._LINE_SNAPSHOT_CACHE["western"] = {
+            "line": "western",
+            "updatedAt": today_dt.isoformat(),
+            "scheduleVersion": "1.0.0",
+            "activeCount": len(active_trains),
+            "liveCount": 0,
+            "inactiveToday": [],
+            "entries": {},
+        }
+        stations_router._LINE_LAST_WARMED_MONO["western"] = 9e12
+        live_cache._cache[(target_tn, today_ist)] = {
+            "tn": target_tn,
+            "liveAvailable": True,
+            "dl": "5 min Late",
+            "cs": meta.get("from_code") or "VR",
+            "stops": [
+                {"s": meta.get("from_code") or "VR", "n": meta.get("from_station") or "Virar", "p": "departed", "pf": "2"},
+                {"s": meta.get("to_code") or "DR", "n": meta.get("to_station") or "Dadar", "p": "upcoming", "pf": "3"},
+            ],
+        }
+
+        client = TestClient(app)
+        resp = client.get("/api/stations/line-snapshot/western")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert target_tn in body["entries"]
+        assert body["entries"][target_tn]["liveAvailable"] is True
+        assert body["entries"][target_tn]["delayMinutes"] == 5
+        assert body["liveCount"] >= 1
+    finally:
+        live_cache._cache.pop((target_tn, today_ist), None)
+        if saved_cache is not None:
+            stations_router._LINE_SNAPSHOT_CACHE["western"] = saved_cache
+        else:
+            stations_router._LINE_SNAPSHOT_CACHE.pop("western", None)
+        if saved_stale is not None:
+            stations_router._LINE_SNAPSHOT_STALE["western"] = saved_stale
+        else:
+            stations_router._LINE_SNAPSHOT_STALE.pop("western", None)
+        if saved_last_warmed is not None:
+            stations_router._LINE_LAST_WARMED_MONO["western"] = saved_last_warmed
+        else:
+            stations_router._LINE_LAST_WARMED_MONO.pop("western", None)
+
+
+def test_not_started_yet_delayed_red_text_preserves_ontime_none() -> None:
+    from routers.stations import _build_local_live_location_text
+
+    stops = [
+        {"s": "CCG", "n": "Churchgate", "p": "not_departed"},
+        {"s": "VR", "n": "Virar", "p": "not_departed"},
+    ]
+    assert _build_local_live_location_text(
+        {"liveAvailable": True, "liveStatusReason": "not_started_yet"},
+        stops,
+        None,
+    ) is None
+    assert _build_local_live_location_text(
+        {"liveAvailable": True, "liveStatusReason": "not_started_yet"},
+        stops,
+        2,
+    ) is None
+    delayed_text = _build_local_live_location_text(
+        {
+            "liveAvailable": True,
+            "liveStatusReason": "not_started_yet",
+            "statusMessage": "Yet to start from Churchgate (12 min late)",
+        },
+        stops,
+        12,
+    )
+    assert delayed_text == "Starts Churchgate • 12 min Late"
 
 
